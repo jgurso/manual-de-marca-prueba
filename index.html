@@ -96,7 +96,7 @@ pre.salida { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.45 ui-
    A dónde se mandan las respuestas al terminar. Vacío: no se manda nada y se ofrece copiar o descargar. */
 const ENVIO = 'https://script.google.com/macros/s/AKfycbw1fZ69ENgonaaFaiag7jIhh1MY5gilnyN8OfD4t5PThAAVCt3vK2xVkeaHiRZPLTF-KA/exec';
 const VERSION = '0.4';
-const PAGINA = '2';   // sube con cada cambio de la página; la versión es la del cuestionario
+const PAGINA = '3';   // sube con cada cambio de la página; la versión es la del cuestionario
 const CLAVE = 'prueba-light-0.4';
 
 /* ---------- estado ---------- */
@@ -188,7 +188,7 @@ const COLORES = ['Rojo', 'Azul', 'Verde', 'Amarillo', 'Naranja', 'Violeta', 'Ros
 
 const nombreMarca = () => (val('p3', '') || '').trim() || 'Tu nombre';
 const iniciales = () => nombreMarca().split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
-const generica = t => { t = (t || '').trim().toLowerCase(); return t.length < 40 || /calidad|servicio integral|soluciones|excelencia|atenci[oó]n personalizada/.test(t); };
+const generica = t => { t = (t || '').trim().toLowerCase(); return t.length < 25 || /calidad|servicio integral|soluciones|excelencia|atenci[oó]n personalizada/.test(t); };
 
 const P = [];   // pantallas: { paso, titulo, ayuda, cuerpo(), falta() }
 
@@ -216,13 +216,14 @@ P.push({ paso: 3, titulo: '¿Cómo se escribe el nombre?', ayuda: 'Tal como quer
   texto('p3'), texto('p3_origen', '¿De dónde sale? Si tiene historia, contala en un renglón. Si no, dejalo vacío.', { corto: true })
 ], falta: () => !(val('p3', '').trim()) });
 
-P.push({ paso: 4, titulo: '¿Qué hacés, y qué problema le resolvés a tu cliente?', ayuda: 'Con esto armamos la primera frase de tu manual. Contalo como se lo contarías a un vecino.', cuerpo: () => {
-  const mas = h('div', null, texto('p4_caso', '¿Me contás un caso? ¿Qué le pasaba a la última persona que te llamó?', { grande: true }));
+P.push({ paso: 4, titulo: '¿Qué hacés?', ayuda: 'Con esto armamos la primera frase de tu manual. Contalo como se lo contarías a un vecino. Si te resulta más fácil, dictalo con el micrófono del teclado.', cuerpo: () => {
+  const mas = h('div', null, texto('p4_caso', '¿Me contás un caso? ¿Qué le había pasado a la última persona que te llamó?', { grande: true }));
   mas.hidden = !S.r.p4_repregunta;
-  return [texto('p4', null, { grande: true }),
-    ejemplos('«Arreglo heladeras de comercios y voy el mismo día: si se corta el frío, pierden la mercadería.»', '«Llevo los impuestos de profesionales que no quieren pensar en eso.»'), mas];
+  return [texto('p4', null, { corto: true }),
+    texto('p4_problema', '¿Y qué problema le resolvés a tu cliente? ¿Qué le pasa si no te llama?', { corto: true }),
+    ejemplos('«Arreglo heladeras de comercios y voy el mismo día.» · «Si se corta el frío, pierden la mercadería.»', '«Llevo los impuestos de profesionales.» · «No quieren pensar en vencimientos ni en multas.»'), mas];
 }, alSeguir: () => {
-  if (val('p4', '').trim() && generica(val('p4')) && !S.r.p4_repregunta) { pon('p4_repregunta', true); return false; }
+  if ((val('p4', '').trim() || val('p4_problema', '').trim()) && generica(val('p4_problema')) && !S.r.p4_repregunta) { pon('p4_repregunta', true); return false; }
   return true;
 } });
 
@@ -328,28 +329,28 @@ P.push({ paso: 14, titulo: '¿Cuál cuenta mejor lo que sos?', ayuda: 'Elegí un
     h('label', { class: 'campo' }, '¿Hay algún color que no puede estar?'), varias('p14_no', COLORES, 0, 'chips')];
 } });
 
-P.push({ paso: 15, titulo: '¿Qué datos van, y cuáles no van nunca?', ayuda: 'Escribí cada dato tal como tiene que salir impreso.', cuerpo: () => {
+P.push({ paso: 15, titulo: '¿Qué datos van, y cuáles no van nunca?', ayuda: 'Tocá cuáles pueden aparecer en tus cosas y cuáles no querés que aparezcan nunca.', cuerpo: () => {
   const d = val('p15', {});
   return DATOS.map(([id, rot]) => {
     d[id] = d[id] || { dato: '', que: '' };
-    const campo = h('input', { type: 'text', 'aria-label': rot, autocomplete: 'off', oninput: e => { d[id].dato = e.target.value; pon('p15', d); } });
+    if (d[id].que === 'Lo completo después') d[id].que = 'Va';
+    const campo = h('input', { type: 'text', id: 'c-p15-' + id, autocomplete: 'off', oninput: e => { d[id].dato = e.target.value; pon('p15', d); } });
     campo.value = d[id].dato;
-    const caja = h('div', { class: 'tres' });
-    ['Va', 'No va nunca', 'Lo completo después'].forEach(o => caja.append(h('button', { type: 'button', class: 'op', 'aria-pressed': String(d[id].que === o), onclick: () => {
-      d[id].que = d[id].que === o ? '' : o; pon('p15', d);
-      [...caja.children].forEach(b => b.setAttribute('aria-pressed', String(b.textContent === d[id].que))); falta(); barra();
+    const dato = h('div', null, h('label', { class: 'campo', for: 'c-p15-' + id }, 'Escribilo tal como tiene que salir. Si no lo tenés a mano, dejalo vacío: queda como pendiente.'), campo);
+    dato.hidden = d[id].que !== 'Va';
+    const caja = h('div', { class: 'dos' });
+    ['Va', 'No va nunca'].forEach(o => caja.append(h('button', { type: 'button', class: 'op', 'aria-pressed': String(d[id].que === o), onclick: () => {
+      d[id].que = d[id].que === o ? '' : o; pon('p15', d); dato.hidden = d[id].que !== 'Va';
+      [...caja.children].forEach(b => b.setAttribute('aria-pressed', String(b.textContent === d[id].que))); barra();
     } }, o)));
-    const nota = h('p', { class: 'chico', role: 'status', style: 'margin:8px 0 0' });
-    const falta = () => { nota.textContent = d[id].que === 'Va' && !d[id].dato.trim() ? 'Falta escribir el dato arriba. Si no lo tenés a mano, tocá «Lo completo después».' : ''; };
-    campo.addEventListener('input', falta); falta();
-    return h('div', { class: 'fila' }, h('p', { class: 'que' }, h('strong', null, rot)), campo, h('div', { style: 'height:8px' }), caja, nota);
+    return h('div', { class: 'fila' }, h('p', { class: 'que' }, h('strong', null, rot)), caja, dato);
   });
 }, vacio: () => !Object.values(val('p15', {})).some(x => x.que || x.dato) });
 
 /* ---------- cierre: «Esto entendimos» ---------- */
 const lista = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + (/^h?i(?!e)/i.test(a[a.length - 1]) ? ' e ' : ' y ') + a[a.length - 1];
 const minus = s => s ? s.charAt(0).toLowerCase() + s.slice(1).replace(/\.$/, '') : s;
-function frasesArmadas() {
+function partes() {
   const p7 = val('p7', {}), p8 = val('p8', {});
   const pruebas = PRUEBAS.filter(([id]) => p7[id] && p7[id].si).map(([id, rot, sinDato, fn, corto]) => {
     const x = p7[id], d = (x.dato || '').trim();
@@ -357,38 +358,44 @@ function frasesArmadas() {
     return (x.despues || !d) ? corto + ' (dato pendiente)' : fn(d);
   });
   const punto = t => { t = (t || '').trim(); return t && !/[.!?…]$/.test(t) ? t + '.' : t; };
-  const hace = [punto(val('p4', '')), val('p4_caso', '').trim() ? 'Un caso: ' + punto(val('p4_caso')) : ''].filter(Boolean).join(' ');
+  const hace = [punto(val('p4', '')), punto(val('p4_problema', '')), val('p4_caso', '').trim() ? 'Un caso: ' + punto(val('p4_caso')) : ''].filter(Boolean).join(' ');
   const siempre = PROMESAS.filter(q => p8[q] === 'Siempre').concat(val('p8_otra') ? [val('p8_otra')] : []);
   const rasgos = [1, 2, 3, 4, 5].map(i => val('p9_' + i)).filter(x => x && x !== 'Ninguna me representa');
   const tono = MENSAJES.map((par, i) => { const e = val('p10_' + (i + 1)); return e ? LECTURA_MENSAJES[i][par.indexOf(e)] : null; }).filter(Boolean);
   const no = val('p11', []).concat(val('p11_otra') ? [val('p11_otra')] : []);
   const para = val('p5', []), zona = val('p5_zona', '').trim();
-  return [
-    { id: 'f1', t: 'Qué hacés y para quién', de: 'pasos 3, 4 y 5',
-      x: nombreMarca() + ': ' + (hace || '(falta el paso 4)') + (para.length ? ' Para ' + lista(para.map(minus)) + (zona ? ', en ' + zona : '') + '.' : (zona ? ' En ' + zona + '.' : '')) },
-    { id: 'f2', t: 'Por qué creerte', de: 'pasos 7 y 8',
-      x: (pruebas.length ? pruebas.join(' · ') + '. ' : 'Todavía no hay ninguna prueba cargada. ') + (siempre.length ? 'Siempre: ' + lista(siempre.map(minus)) + '.' : '') },
-    { id: 'f3', t: 'Cómo sos', de: 'paso 9', x: rasgos.length ? rasgos.join(' · ') + '.' : '(faltan los pares del paso 9)' },
-    { id: 'f4', t: 'Cómo hablás', de: 'paso 10', x: tono.length ? 'Escribís: ' + tono.join(' · ') + '.' : '(faltan los mensajes del paso 10)' },
-    { id: 'f5', t: 'Qué no sos', de: 'paso 11', x: no.length ? 'Nunca: ' + lista(no.map(minus)) + '.' : '(falta el paso 11)' }
-  ];
+  const frase = nombreMarca() + ': ' + (hace || '(falta el paso 4)') + (para.length ? ' Para ' + lista(para.map(minus)) + (zona ? ', en ' + zona : '') + '.' : (zona ? ' En ' + zona + '.' : ''));
+  return { frase, pruebas, siempre, rasgos, tono, no };
 }
-P.push({ paso: 16, rotulo: 'Cierre', titulo: 'Esto entendimos', ayuda: 'Son cinco frases armadas con lo que contestaste. Leelas: si una no está bien, corregila con tus palabras o tachala.', cuerpo: () => {
-  const c = val('cierre', {});
-  const cajas = frasesArmadas().map((f, n) => {
-    c[f.id] = c[f.id] || {};
-    c[f.id].armada = f.x;
-    const caja = h('div', { class: 'frase' + (c[f.id].tachada ? ' tachada' : '') });
-    const alto = () => { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; };
-    const ta = h('textarea', { class: 'corto', 'aria-label': f.t, oninput: e => { c[f.id].corregida = e.target.value; pon('cierre', c); alto(); } });
-    requestAnimationFrame(alto);
-    ta.value = c[f.id].corregida != null ? c[f.id].corregida : f.x;
-    const bt = h('button', { type: 'button', class: 'enlace', onclick: () => { c[f.id].tachada = !c[f.id].tachada; pon('cierre', c); caja.classList.toggle('tachada'); bt.textContent = c[f.id].tachada ? 'Volver a ponerla' : 'No es así: tachala'; } }, c[f.id].tachada ? 'Volver a ponerla' : 'No es así: tachala');
-    caja.append(h('h2', null, (n + 1) + ' de 5 · ' + f.t), ta, h('p', { class: 'de' }, 'Sale de: ' + f.de), bt);
-    pon('cierre', c);
-    return caja;
-  });
-  return [...cajas, h('div', { class: 'costo' }, h('label', { class: 'campo' }, 'Sobre la prueba: estas cinco frases, ¿cómo te suenan?'), unica('q_frases', ['Suenan a mí', 'Le quedan a cualquiera'], 'dos'))];
+const sinNada = t => h('p', { class: 'aviso' }, t);
+P.push({ paso: 16, rotulo: 'Esto entendimos', parte: '1 de 5', titulo: 'Así quedaría tu primera frase', ayuda: 'Sale de lo que contestaste en los pasos 3, 4 y 5. Corregila hasta que la dirías vos.', cuerpo: () => {
+  const c = val('cierre', {}), f = partes().frase;
+  c.armada = f;
+  const caja = h('div', { class: 'frase' + (c.tachada ? ' tachada' : '') });
+  const alto = () => { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; };
+  const ta = h('textarea', { class: 'corto', 'aria-label': 'Tu primera frase', oninput: e => { c.corregida = e.target.value; pon('cierre', c); alto(); } });
+  requestAnimationFrame(alto);
+  ta.value = c.corregida != null ? c.corregida : f;
+  const bt = h('button', { type: 'button', class: 'enlace', onclick: () => { c.tachada = !c.tachada; pon('cierre', c); caja.classList.toggle('tachada'); bt.textContent = c.tachada ? 'Volver a ponerla' : 'No tiene nada que ver: tachala'; } }, c.tachada ? 'Volver a ponerla' : 'No tiene nada que ver: tachala');
+  caja.append(ta, bt); pon('cierre', c);
+  return [caja];
+} });
+P.push({ paso: 16, rotulo: 'Esto entendimos', parte: '2 de 5', titulo: 'De todo esto, ¿qué pesa más para que te elijan?', ayuda: 'Es lo que cargaste en los pasos 7 y 8. Tocá una sola.', cuerpo: () => {
+  const x = partes(), o = x.pruebas.concat(x.siempre);
+  return [o.length ? unica('cierre_pesa', o) : sinNada('No cargaste ninguna prueba ni nada que cumplas siempre. El manual lo va a marcar como pendiente.')];
+} });
+P.push({ paso: 16, rotulo: 'Esto entendimos', parte: '3 de 5', titulo: 'De estos rasgos, ¿cuál es el más tuyo?', ayuda: 'Son los que elegiste en el paso 9. Tocá uno solo.', cuerpo: () => {
+  const o = partes().rasgos;
+  return [o.length ? unica('cierre_rasgo', o) : sinNada('No elegiste ninguno en el paso 9.')];
+} });
+P.push({ paso: 16, rotulo: 'Esto entendimos', parte: '4 de 5', titulo: 'Así escribís, según lo que elegiste', ayuda: 'Sale del paso 10. Si algo no es así, tocalo. Si está bien, seguí.', cuerpo: () => {
+  const o = partes().tono;
+  return [o.length ? varias('cierre_tono_no', o.map(x => x.charAt(0).toUpperCase() + x.slice(1)), 0) : sinNada('No elegiste ningún mensaje en el paso 10.')];
+} });
+P.push({ paso: 16, rotulo: 'Esto entendimos', parte: '5 de 5', titulo: 'De lo que no querés parecer, ¿qué sería lo peor?', ayuda: 'Es lo que marcaste en el paso 11. Tocá uno solo.', cuerpo: () => {
+  const o = partes().no;
+  return [o.length ? unica('cierre_peor', o) : sinNada('No marcaste nada en el paso 11.'),
+    h('div', { class: 'costo' }, h('label', { class: 'campo' }, 'Sobre la prueba: lo que te mostramos en estas cinco pantallas, ¿cómo te suena?'), unica('q_frases', ['Suena a mí', 'Le queda a cualquiera'], 'dos'))];
 } });
 
 P.push({ paso: 17, rotulo: 'Sobre la prueba', titulo: 'Listo. ¿Algo más?', ayuda: 'Si querés decir algo sobre la prueba, va acá. Si no, tocá «Terminar y enviar».', cuerpo: () => [
@@ -427,7 +434,7 @@ function render() {
   arrancarTiempo(p.paso);
   let rot;
   if (p.paso === 0) rot = 'Prueba del manual de marca';
-  else if (p.rotulo) rot = p.rotulo;
+  else if (p.rotulo) rot = p.rotulo + (p.parte ? ' · ' + p.parte : '');
   else rot = ['Paso ', h('b', null, String(p.paso)), ' de 15', p.parte ? ' · ' + p.parte : ''];
   app.replaceChildren(...[h('p', { class: 'rotulo' }, rot), h('h1', { tabindex: '-1' }, p.titulo), p.ayuda ? h('p', { class: 'ayuda' }, p.ayuda) : null, p.cuerpo(), p.paso >= 1 && p.paso <= 15 ? costo(p) : null].flat().filter(Boolean));
   barra();
@@ -469,12 +476,12 @@ function informe() {
   const total = Object.keys(S.t).filter(k => +k >= 1 && +k <= 15).reduce((a, k) => a + S.t[k], 0);
   L.push('PRUEBA DEL CUESTIONARIO LIGHT · versión ' + VERSION + ' · página ' + PAGINA, 'Nombre: ' + o('nombre'), 'Terminó: ' + fecha(S.fin || Date.now()),
     'Pantalla: ' + window.innerWidth + ' px de ancho' + (matchMedia('(pointer: coarse)').matches ? ' · táctil' : ''),
-    'Tiempo en los 15 pasos: ' + mmss(total) + ' · cierre ' + mmss(S.t[16]) + ' · preguntas de la prueba ' + mmss(S.t[17]),
+    'Tiempo en los 15 pasos: ' + mmss(total) + ' · cierre ' + mmss(S.t[16]) + ' · comentario final ' + mmss(S.t[17]),
     'Salteó: ' + ((S.salteados || []).join(', ') || 'ninguno'), '');
   L.push('1. Persona o negocio: ' + o('p1') + tv(1));
   L.push('2. Quién decide: ' + o('p2') + (r.p2 === DECIDE[1] ? ' → ' + o('p2_quien') : '') + (r.p2 === DECIDE[2] ? ' Desempata → ' + o('p2_desempata') : '') + tv(2));
   L.push('3. Nombre: ' + o('p3') + tv(3), '   Origen: ' + o('p3_origen'));
-  L.push('4. Qué hace: ' + o('p4') + tv(4)); if (r.p4_repregunta) L.push('   Repregunta (caso): ' + o('p4_caso'));
+  L.push('4. Qué hace: ' + o('p4') + tv(4), '   Problema que resuelve: ' + o('p4_problema')); if (r.p4_repregunta) L.push('   Repregunta (caso): ' + o('p4_caso'));
   L.push('5. A quién: ' + (o('p5', []).join(', ') || '—') + tv(5), '   Zona: ' + o('p5_zona'), '   Cliente a repetir: ' + o('p5_cliente')); if (r.p5_repregunta) L.push('   Repregunta (quién compra más): ' + o('p5_mas'));
   L.push('6. A dónde iría: ' + (o('p6', []).join(' / ') || '—') + tv(6));
   L.push('7. Pruebas:' + tv(7)); PRUEBAS.forEach(([id, rot]) => { const x = (r.p7 || {})[id]; if (x && x.si) L.push('   · ' + rot + ' → ' + (x.despues ? 'LO COMPLETA DESPUÉS' : (x.dato || '(sin dato)'))); });
@@ -485,11 +492,15 @@ function informe() {
   const p12 = r.p12 || {}; L.push('12. Tiene hecho: logo ' + (p12.logo || '—') + ' · colores ' + (p12.colores || '—') + ' · frase ' + (p12.frase || '—') + tv(12));
   L.push('13. Dónde se ve: ' + (o('p13', []).join(', ') || '—') + tv(13));
   L.push('14. Propuesta: ' + o('p14') + tv(14), '   Colores vetados: ' + (o('p14_no', []).join(', ') || '—'));
-  L.push('15. Datos:' + tv(15)); DATOS.forEach(([id, rot]) => { const x = (r.p15 || {})[id]; if (x && (x.dato || x.que)) L.push('   · ' + rot + ': ' + (x.dato || '(vacío)') + ' → ' + (x.que || 'sin marcar')); });
+  L.push('15. Datos:' + tv(15)); DATOS.forEach(([id, rot]) => { const x = (r.p15 || {})[id]; if (x && (x.dato || x.que)) L.push('   · ' + rot + ' → ' + (x.que || 'sin marcar') + (x.que === 'Va' ? ': ' + (x.dato.trim() || '(dato pendiente)') : '')); });
   L.push('', 'ESTO ENTENDIMOS');
-  const c = r.cierre || {}; frasesArmadas().forEach(f => { const x = c[f.id] || {}; const cambio = x.corregida != null && x.corregida !== x.armada;
-    L.push('· ' + f.t + (x.tachada ? ' → TACHADA' : (cambio ? ' → CORREGIDA' : ' → sin tocar')), '   Armada: ' + (x.armada || f.x)); if (cambio) L.push('   Corregida: ' + x.corregida); });
-  L.push('', 'SOBRE LA PRUEBA', 'Las cinco frases: ' + o('q_frases'), 'Pasos que le costaron:');
+  const c = r.cierre || {}, x = partes(), cambio = c.corregida != null && c.corregida !== c.armada;
+  L.push('1. Primera frase' + (c.tachada ? ' → TACHADA' : (cambio ? ' → CORREGIDA' : ' → sin tocar')), '   Armada: ' + (c.armada || x.frase)); if (cambio) L.push('   Corregida: ' + c.corregida);
+  L.push('2. Lo que más pesa: ' + o('cierre_pesa'), '   Entre: ' + (x.pruebas.concat(x.siempre).join(' · ') || '—'));
+  L.push('3. El rasgo más suyo: ' + o('cierre_rasgo'), '   Entre: ' + (x.rasgos.join(' · ') || '—'));
+  L.push('4. Cómo escribe: ' + (x.tono.join(' · ') || '—'), '   Marcó que no es así: ' + (o('cierre_tono_no', []).join(' · ') || 'nada'));
+  L.push('5. Lo peor que podría parecer: ' + o('cierre_peor'), '   Entre: ' + (x.no.join(' · ') || '—'));
+  L.push('', 'SOBRE LA PRUEBA', 'El cierre: ' + o('q_frases'), 'Pasos que le costaron:');
   const cost = P.filter(p => p.paso >= 1 && p.paso <= 15).map(p => { const id = idPantalla(p), c = r['c_' + id] || [], t = (r['ct_' + id] || '').trim();
     return (c.length || t) ? '   · Paso ' + p.paso + (p.parte ? ' (' + p.parte + ')' : '') + ': ' + (c.join(' / ') || 'sin marcar') + (t ? ' — «' + t + '»' : '') : null; }).filter(Boolean);
   L.push(...(cost.length ? cost : ['   ninguno marcado']), 'Comentario: ' + o('q_comentario'));
