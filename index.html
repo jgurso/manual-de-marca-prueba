@@ -96,7 +96,7 @@ pre.salida { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.45 ui-
    A dónde se mandan las respuestas al terminar. Vacío: no se manda nada y se ofrece copiar o descargar. */
 const ENVIO = 'https://script.google.com/macros/s/AKfycbw1fZ69ENgonaaFaiag7jIhh1MY5gilnyN8OfD4t5PThAAVCt3vK2xVkeaHiRZPLTF-KA/exec';
 const VERSION = '0.4';
-const PAGINA = '3';   // sube con cada cambio de la página; la versión es la del cuestionario
+const PAGINA = '4';   // sube con cada cambio de la página; la versión es la del cuestionario
 const CLAVE = 'prueba-light-0.4';
 
 /* ---------- estado ---------- */
@@ -185,6 +185,31 @@ const PROPUESTAS = [
   { n: 'C', q: 'La más jugada', fondo: '#ffd23f', tinta: '#111111', letra: '900 22px "Arial Black", Impact, "Arial Narrow", sans-serif', may: true }
 ];
 const COLORES = ['Rojo', 'Azul', 'Verde', 'Amarillo', 'Naranja', 'Violeta', 'Rosa', 'Negro', 'Marrón', 'Dorado'];
+const COLORES_PROPIOS = ['Rojo', 'Bordó', 'Naranja', 'Amarillo', 'Dorado', 'Verde', 'Celeste', 'Azul', 'Violeta', 'Rosa', 'Marrón', 'Gris', 'Negro', 'Blanco'];
+const TONO = { 'Rojo': '#b3261e', 'Bordó': '#6d1f2c', 'Naranja': '#d9601a', 'Amarillo': '#ffd23f', 'Dorado': '#b08d3c', 'Verde': '#2f4f3e', 'Celeste': '#5aa9d6', 'Azul': '#1d3557', 'Violeta': '#5b3a8c', 'Rosa': '#b82e66', 'Marrón': '#5a3a22', 'Gris': '#5f6367', 'Negro': '#111111', 'Blanco': '#ffffff' };
+const MOTIVOS_COLOR = ['Ya está puesto: en el local, el vehículo o la ropa', 'Por otra marca mía', 'Por el club o la institución', 'Porque me gusta'];
+const luz = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+const contraste = (a, b) => { const x = luz(a), y = luz(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const sobre = fondo => contraste(fondo, '#f3efe6') >= contraste(fondo, '#1a1a1a') ? '#f3efe6' : '#1a1a1a';
+/* Los colores que ya tiene y se quedan mandan; si no, el que dijo que tiene que estar. */
+function coloresFijos() {
+  const d = val('p12', {});
+  if (d.colores === 'Tengo y se queda' && val('p12_cuales', []).length) return { de: 'propios', lista: val('p12_cuales', []) };
+  if (val('p14_si') === 'Sí' && val('p14_color')) return { de: 'obligado', lista: [val('p14_color')] };
+  return { de: '', lista: [] };
+}
+/* Las tres muestras: sin color fijo, las de siempre; con color fijo, de menos a más color. */
+function propuestas() {
+  const fijos = coloresFijos().lista.filter(c => c !== 'Blanco');
+  if (!fijos.length) return PROPUESTAS.map(p => Object.assign({ cf: p.tinta, ct: p.fondo }, p));
+  const c = TONO[fijos[0]], c2 = fijos[1] ? TONO[fijos[1]] : c;
+  const tinta = fondo => contraste(c, fondo) >= 4.5 ? c : '#1a1a1a';
+  return [
+    Object.assign({}, PROPUESTAS[0], { fondo: '#ffffff', tinta: '#1a1a1a', cf: c, ct: sobre(c) }),
+    Object.assign({}, PROPUESTAS[1], { fondo: '#f3efe6', tinta: tinta('#f3efe6'), cf: c2, ct: sobre(c2) }),
+    Object.assign({}, PROPUESTAS[2], { fondo: c, tinta: sobre(c), cf: sobre(c), ct: c })
+  ];
+}
 
 const nombreMarca = () => (val('p3', '') || '').trim() || 'Tu nombre';
 const iniciales = () => nombreMarca().split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
@@ -296,37 +321,61 @@ P.push({ paso: 11, titulo: '¿Qué no querés parecer nunca?', ayuda: 'Tocá has
 
 P.push({ paso: 12, titulo: '¿Qué tenés hecho?', cuerpo: () => {
   const d = val('p12', {});
+  const cuales = h('div', null, h('label', { class: 'campo' }, '¿Cuáles son? Tocá todos los que tenga.'), varias('p12_cuales', COLORES_PROPIOS, 0, 'chips'),
+    texto('p12_cuales_txt', 'Si sabés el nombre exacto o el código, escribilo. Si no, dejalo vacío.'));
+  const ver = () => { cuales.hidden = !/^Tengo/.test(d.colores || ''); };
+  ver();
   return [...[['logo', 'Logo'], ['colores', 'Colores'], ['frase', 'Una frase o lema']].map(([id, rot]) => {
     const caja = h('div', { class: 'opciones' });
     ['No tengo', 'Tengo y se queda', 'Tengo y lo quiero cambiar'].forEach(o => caja.append(h('button', { type: 'button', class: 'op', 'aria-pressed': String(d[id] === o), onclick: () => {
-      d[id] = o; pon('p12', d); [...caja.children].forEach(b => b.setAttribute('aria-pressed', String(b.textContent === o))); barra();
+      d[id] = o; pon('p12', d); [...caja.children].forEach(b => b.setAttribute('aria-pressed', String(b.textContent === o))); ver(); barra();
     } }, o)));
-    return h('div', { class: 'fila' }, h('p', { class: 'que' }, h('strong', null, rot)), caja);
+    return h('div', { class: 'fila' }, h('p', { class: 'que' }, h('strong', null, rot)), caja, id === 'colores' ? cuales : null);
   }), h('p', { class: 'aviso' }, 'Si tu logo se queda, no lo tocamos: el manual explica cómo usarlo. En esta prueba no hace falta subir el archivo.')];
 }, vacio: () => !Object.keys(val('p12', {})).length });
 
 P.push({ paso: 13, titulo: '¿Dónde se va a ver primero?', ayuda: 'Tocá hasta cuatro.', cuerpo: () => [varias('p13', LUGARES, 4, 'chips')] });
 
-P.push({ paso: 14, titulo: '¿Cuál cuenta mejor lo que sos?', ayuda: 'Elegí una. Fijate cuál te representa mejor, no cuál te gusta más.', cuerpo: () => {
+P.push({ paso: 14, titulo: '¿Cuál cuenta mejor lo que sos?', ayuda: 'Primero una pregunta sobre el color. Después elegís una de tres propuestas.', cuerpo: () => {
   const eleg = [1, 2, 3, 4, 5].map(i => val('p9_' + i)).filter(x => x && x !== 'Ninguna me representa');
   const no = val('p11', []);
   const recordatorio = (eleg.length || no.length) ? h('p', { class: 'aviso' },
     eleg.length ? 'Dijiste que tu marca es: ' + eleg.join(' · ').toLowerCase() + '. ' : '',
     no.length ? 'Y que no querés parecer: ' + no.join(' · ').toLowerCase() + '.' : '') : null;
-  const caja = h('div');
-  PROPUESTAS.forEach(p => {
-    const nom = p.may ? nombreMarca().toUpperCase() : nombreMarca();
-    caja.append(h('button', { type: 'button', class: 'prop', 'aria-pressed': String(val('p14') === p.n), 'aria-label': 'Propuesta ' + p.n + ', ' + p.q, onclick: () => {
-      pon('p14', p.n); [...caja.children].forEach((b, j) => b.setAttribute('aria-pressed', String(PROPUESTAS[j].n === p.n))); barra();
-    } },
-      h('span', { class: 'cab' }, h('span', null, 'Propuesta ' + p.n), h('span', null, p.q)),
-      h('span', { class: 'muestra', style: 'background:' + p.fondo + ';color:' + p.tinta },
-        h('span', { class: 'perfil' }, h('i', { style: 'background:' + p.tinta + ';color:' + p.fondo + ';font:' + p.letra }, iniciales())),
-        h('span', { class: 'tarjeta', style: 'font:' + p.letra }, nom, h('small', { style: 'font:400 12px system-ui,sans-serif' }, 'Foto de perfil y tarjeta')))));
-  });
-  return [recordatorio, caja,
-    h('p', { class: 'chico' }, 'Estas tres son de muestra, iguales para todos. En la herramienta terminada salen de tus respuestas.'),
-    h('label', { class: 'campo' }, '¿Hay algún color que no puede estar?'), varias('p14_no', COLORES, 0, 'chips')];
+  const propios = coloresFijos().de === 'propios';
+  const caja = h('div'), nota = h('p', { class: 'chico' }), vetos = h('div', { class: 'chips' });
+  const cual = h('div', null, h('label', { class: 'campo' }, '¿Cuál?'), unica('p14_color', COLORES_PROPIOS.filter(c => c !== 'Blanco'), 'chips', () => pintar()),
+    h('label', { class: 'campo' }, '¿Por qué tiene que estar?'), unica('p14_motivo', MOTIVOS_COLOR));
+  const pintar = () => {
+    cual.hidden = val('p14_si') !== 'Sí';
+    const fijos = coloresFijos();
+    caja.replaceChildren(...propuestas().map(p => {
+      const nom = p.may ? nombreMarca().toUpperCase() : nombreMarca();
+      return h('button', { type: 'button', class: 'prop', 'aria-pressed': String(val('p14') === p.n), 'aria-label': 'Propuesta ' + p.n + ', ' + p.q, onclick: () => {
+        pon('p14', p.n); [...caja.children].forEach((b, j) => b.setAttribute('aria-pressed', String(PROPUESTAS[j].n === p.n))); barra();
+      } },
+        h('span', { class: 'cab' }, h('span', null, 'Propuesta ' + p.n), h('span', null, p.q)),
+        h('span', { class: 'muestra', style: 'background:' + p.fondo + ';color:' + p.tinta },
+          h('span', { class: 'perfil' }, h('i', { style: 'background:' + p.cf + ';color:' + p.ct + ';font:' + p.letra }, iniciales())),
+          h('span', { class: 'tarjeta', style: 'font:' + p.letra }, nom, h('small', { style: 'font:400 12px system-ui,sans-serif' }, 'Foto de perfil y tarjeta'))));
+    }));
+    nota.textContent = fijos.lista.length
+      ? 'Son de muestra: usan ' + (fijos.de === 'propios' ? 'tus colores' : 'el color que dijiste') + ', de menos a más. La letra es igual para todos; en la herramienta terminada sale de tus respuestas.'
+      : 'Estas tres son de muestra, iguales para todos. En la herramienta terminada salen de tus respuestas.';
+    const libres = COLORES.filter(c => !fijos.lista.includes(c));
+    pon('p14_no', val('p14_no', []).filter(c => libres.includes(c)));
+    vetos.replaceChildren(...libres.map(c => h('button', { type: 'button', class: 'op', 'aria-pressed': String(val('p14_no', []).includes(c)), onclick: ev => {
+      let a = val('p14_no', []).slice(); a = a.includes(c) ? a.filter(x => x !== c) : a.concat(c);
+      pon('p14_no', a); ev.currentTarget.setAttribute('aria-pressed', String(a.includes(c))); barra();
+    } }, c)));
+  };
+  pintar();
+  const antes = propios
+    ? h('p', { class: 'aviso' }, 'Las tres propuestas usan los colores que dijiste que se quedan: ' + coloresFijos().lista.join(', ').toLowerCase() + '.')
+    : h('div', null, h('label', { class: 'campo' }, '¿Hay un color que tiene que estar sí o sí?'), unica('p14_si', ['No', 'Sí'], 'dos', () => pintar()), cual);
+  return [antes, recordatorio,
+    h('label', { class: 'campo' }, 'Ahora elegí una. Fijate cuál te representa mejor, no cuál te gusta más.'), caja, nota,
+    h('label', { class: 'campo' }, '¿Hay algún color que no puede estar?'), vetos];
 } });
 
 P.push({ paso: 15, titulo: '¿Qué datos van, y cuáles no van nunca?', ayuda: 'Tocá cuáles pueden aparecer en tus cosas y cuáles no querés que aparezcan nunca.', cuerpo: () => {
@@ -489,9 +538,12 @@ function informe() {
   L.push('9. Pares:' + tv(9)); PARES.forEach((par, i) => L.push('   · ' + par[0] + ' / ' + par[1] + ' → ' + o('p9_' + (i + 1))));
   L.push('10. Mensajes:' + tv(10)); MENSAJES.forEach((par, i) => { const e = r['p10_' + (i + 1)]; L.push('   · Par ' + (i + 1) + ' → ' + (e ? (par.indexOf(e) === 0 ? 'primero' : 'segundo') + ' (' + LECTURA_MENSAJES[i][par.indexOf(e)] + ')' : '—')); }); L.push('   Mensaje propio: ' + o('p10_propio'));
   L.push('11. No parecer: ' + (o('p11', []).join(' / ') || '—') + tv(11), '   Otra: ' + o('p11_otra'), '   Dibujo o color del rubro: ' + o('p11_dibujo'));
-  const p12 = r.p12 || {}; L.push('12. Tiene hecho: logo ' + (p12.logo || '—') + ' · colores ' + (p12.colores || '—') + ' · frase ' + (p12.frase || '—') + tv(12));
+  const p12 = r.p12 || {}; L.push('12. Tiene hecho: logo ' + (p12.logo || '—') + ' · colores ' + (p12.colores || '—') + (/^Tengo/.test(p12.colores || '') ? ' (' + ((r.p12_cuales || []).join(', ') || 'no dijo cuáles') + ((r.p12_cuales_txt || '').trim() ? ' · «' + r.p12_cuales_txt.trim() + '»' : '') + ')' : '') + ' · frase ' + (p12.frase || '—') + tv(12));
   L.push('13. Dónde se ve: ' + (o('p13', []).join(', ') || '—') + tv(13));
-  L.push('14. Propuesta: ' + o('p14') + tv(14), '   Colores vetados: ' + (o('p14_no', []).join(', ') || '—'));
+  const cf = coloresFijos();
+  L.push('14. Propuesta: ' + o('p14') + tv(14),
+    '   Color que tiene que estar: ' + (cf.de === 'propios' ? 'no se preguntó: usa los suyos (' + cf.lista.join(', ') + ')' : (r.p14_si === 'Sí' ? 'Sí → ' + o('p14_color') + ' · motivo: ' + o('p14_motivo') : o('p14_si'))),
+    '   Colores vetados: ' + (o('p14_no', []).join(', ') || '—'));
   L.push('15. Datos:' + tv(15)); DATOS.forEach(([id, rot]) => { const x = (r.p15 || {})[id]; if (x && (x.dato || x.que)) L.push('   · ' + rot + ' → ' + (x.que || 'sin marcar') + (x.que === 'Va' ? ': ' + (x.dato.trim() || '(dato pendiente)') : '')); });
   L.push('', 'ESTO ENTENDIMOS');
   const c = r.cierre || {}, x = partes(), cambio = c.corregida != null && c.corregida !== c.armada;
