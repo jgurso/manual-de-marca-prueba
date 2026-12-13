@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Manual de marca · prueba</title>
+<link rel="preload" href="fuentes/cardo-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fuentes/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: 'Cardo'; font-style: normal; font-weight: 400; font-display: swap; src: url('fuentes/cardo-400.woff2') format('woff2'); }
+@font-face { font-family: 'Cardo'; font-style: normal; font-weight: 700; font-display: swap; src: url('fuentes/cardo-700.woff2') format('woff2'); }
+@font-face { font-family: 'Cardo'; font-style: italic; font-weight: 400; font-display: swap; src: url('fuentes/cardo-400i.woff2') format('woff2'); }
+@font-face { font-family: 'Archivo'; font-style: normal; font-weight: 400 600; font-display: swap; src: url('fuentes/archivo-var.woff2') format('woff2'); }
+
+:root {
+  --fondo: #f4f1ea; --superficie: #e9e5dd; --linea: #d4cfc6;
+  --texto: #171614; --texto-2: #5f5b54;
+  --acento: #bd5a2c; --enlace: #9b4a2c; --sobre-acento: #f4f1ea;
+  --elegido: #171614; --sobre-elegido: #f4f1ea;
+  --f-marca: 'Cardo', Georgia, 'Times New Roman', serif;
+  --f-ui: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --radio: 4px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #171614; --superficie: #232220; --linea: #2f2d29;
+    --texto: #f4f1ea; --texto-2: #a6a29a;
+    --enlace: #c97550; --sobre-acento: #171614;
+    --elegido: #f4f1ea; --sobre-elegido: #171614;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--fondo); color: var(--texto); font-family: var(--f-ui); font-size: 17px; line-height: 1.45; }
+#app { max-width: 560px; margin: 0 auto; padding: 20px 20px 120px; min-height: 100vh; }
+.rotulo { font: 600 12px/1.2 var(--f-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--texto-2); margin: 0 0 16px; }
+.rotulo b { color: var(--acento); font-weight: 600; }
+h1 { font-family: var(--f-marca); font-weight: 400; font-size: 30px; line-height: 1.15; margin: 0 0 12px; text-wrap: balance; }
+p { margin: 0 0 12px; }
+.ayuda { color: var(--texto-2); font-size: 15px; margin: 0 0 20px; }
+.ejemplos { color: var(--texto-2); font-size: 15px; border-left: 2px solid var(--linea); padding: 2px 0 2px 12px; margin: 16px 0; }
+.ejemplos span { display: block; font-family: var(--f-marca); font-style: italic; font-size: 17px; margin-top: 6px; }
+.opciones { display: grid; gap: 10px; margin: 0 0 16px; }
+.op { display: block; width: 100%; min-height: 56px; padding: 14px 16px; text-align: left; font: inherit; color: var(--texto); background: transparent; border: 1px solid var(--linea); border-radius: var(--radio); cursor: pointer; }
+.op:hover { border-color: var(--texto-2); }
+.op[aria-pressed="true"] { background: var(--elegido); color: var(--sobre-elegido); border-color: var(--elegido); }
+.op.mensaje { font-family: var(--f-marca); font-size: 19px; line-height: 1.35; padding: 18px 16px; border-radius: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.chips .op { width: auto; min-height: 44px; padding: 10px 14px; }
+label.campo { display: block; font-size: 15px; color: var(--texto-2); margin: 16px 0 6px; }
+input[type=text], textarea { width: 100%; font: inherit; color: var(--texto); background: var(--fondo); border: 1px solid var(--texto-2); border-radius: var(--radio); padding: 12px; min-height: 48px; }
+textarea { min-height: 132px; resize: vertical; }
+textarea.corto { min-height: 76px; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.fila { border-top: 1px solid var(--linea); padding: 14px 0; }
+.fila:last-child { border-bottom: 1px solid var(--linea); }
+.fila .que { margin: 0 0 10px; }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tres { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.dos .op, .tres .op { min-height: 44px; padding: 10px 8px; text-align: center; font-size: 15px; }
+.tilde { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding: 10px 0; cursor: pointer; }
+.tilde input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--acento); flex: none; }
+.sub { margin: 0 0 8px 34px; }
+.chico { font-size: 14px; color: var(--texto-2); }
+.enlace { background: none; border: 0; padding: 12px 0; font: inherit; font-size: 15px; color: var(--enlace); text-decoration: underline; cursor: pointer; }
+.barra { position: fixed; left: 0; right: 0; bottom: 0; background: var(--fondo); border-top: 1px solid var(--linea); }
+.barra div { max-width: 560px; margin: 0 auto; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); display: flex; gap: 10px; }
+.boton { min-height: 48px; padding: 0 20px; font: 600 16px var(--f-ui); border-radius: var(--radio); border: 1px solid var(--texto); background: transparent; color: var(--texto); cursor: pointer; }
+.boton.principal { flex: 1; background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
+.boton[disabled] { opacity: .4; cursor: default; }
+.aviso { border: 1px solid var(--linea); border-radius: var(--radio); padding: 12px 14px; font-size: 15px; color: var(--texto-2); margin: 16px 0; }
+.frase { border: 1px solid var(--linea); border-radius: 8px; padding: 14px; margin: 0 0 14px; }
+.frase.tachada textarea { text-decoration: line-through; color: var(--texto-2); }
+.frase .de { font-size: 13px; color: var(--texto-2); margin: 8px 0 0; }
+.frase h2 { font: 600 12px/1.2 var(--f-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--texto-2); margin: 0 0 8px; }
+.prop { border: 1px solid var(--linea); border-radius: 8px; padding: 0; margin: 0 0 14px; overflow: hidden; cursor: pointer; width: 100%; display: block; background: transparent; font: inherit; color: inherit; text-align: left; }
+.prop[aria-pressed="true"] { outline: 3px solid var(--acento); outline-offset: 2px; }
+.prop .cab { padding: 10px 14px; font-size: 14px; color: var(--texto-2); border-bottom: 1px solid var(--linea); display: flex; justify-content: space-between; }
+.prop .muestra { display: grid; grid-template-columns: 96px 1fr; gap: 0; align-items: stretch; }
+.prop .perfil { display: flex; align-items: center; justify-content: center; padding: 14px; }
+.prop .perfil i { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 24px; }
+.prop .tarjeta { padding: 18px 14px; display: flex; flex-direction: column; justify-content: center; min-height: 104px; overflow-wrap: anywhere; }
+.prop .tarjeta small { font-size: 12px; opacity: .8; margin-top: 6px; }
+pre.salida { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.45 ui-monospace, Consolas, monospace; background: var(--superficie); border-radius: var(--radio); padding: 12px; max-height: 320px; overflow: auto; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav class="barra"><div id="barra"></div></nav>
+<script>
+'use strict';
+/* Prueba del cuestionario light · versión 0.4
+   A dónde se mandan las respuestas al terminar. Vacío: no se manda nada y se ofrece copiar o descargar. */
+const ENVIO = '';
+const VERSION = '0.4';
+const CLAVE = 'prueba-light-0.4';
+
+/* ---------- estado ---------- */
+let S;
+try { S = JSON.parse(localStorage.getItem(CLAVE)); } catch (e) { S = null; }
+if (!S || S.version !== VERSION) S = { version: VERSION, r: {}, t: {}, v: {}, pos: 0, orden: {}, inicio: null, fin: null, enviado: false };
+const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch (e) {} };
+
+/* ---------- ayudas de armado ---------- */
+function h(tag, attrs, ...hijos) {
+  const el = document.createElement(tag);
+  for (const k in (attrs || {})) {
+    const v = attrs[k];
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of hijos.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+const val = (k, d) => (k in S.r ? S.r[k] : d);
+const pon = (k, v) => { S.r[k] = v; guardar(); };
+
+function unica(k, opciones, clase, alCambiar) {
+  const caja = h('div', { class: clase || 'opciones' });
+  opciones.forEach(o => caja.append(h('button', { type: 'button', class: 'op', 'aria-pressed': String(val(k) === o), onclick: () => {
+    pon(k, o); [...caja.children].forEach(b => b.setAttribute('aria-pressed', String(b.textContent === o)));
+    if (alCambiar) alCambiar(o); barra();
+  } }, o)));
+  return caja;
+}
+function varias(k, opciones, max, clase) {
+  const caja = h('div', { class: clase || 'opciones' });
+  opciones.forEach(o => caja.append(h('button', { type: 'button', class: 'op', 'aria-pressed': String(val(k, []).includes(o)), onclick: ev => {
+    let a = val(k, []).slice();
+    if (a.includes(o)) a = a.filter(x => x !== o);
+    else { if (max && a.length >= max) { aviso.textContent = 'Hasta ' + max + '. Sacá una para elegir otra.'; return; } a.push(o); }
+    aviso.textContent = ''; pon(k, a); ev.currentTarget.setAttribute('aria-pressed', String(a.includes(o))); barra();
+  } }, o)));
+  const aviso = h('p', { class: 'chico', role: 'status' });
+  return h('div', null, caja, aviso);
+}
+function texto(k, rotulo, opc) {
+  opc = opc || {};
+  const campo = opc.grande || opc.corto
+    ? h('textarea', { id: 'c-' + k, class: opc.corto ? 'corto' : '', oninput: e => { pon(k, e.target.value); barra(); } })
+    : h('input', { id: 'c-' + k, type: 'text', autocomplete: 'off', oninput: e => { pon(k, e.target.value); barra(); } });
+  campo.value = val(k, '');
+  return h('div', null, rotulo ? h('label', { class: 'campo', for: 'c-' + k }, rotulo) : null, campo);
+}
+function ejemplos(...e) { return h('div', { class: 'ejemplos' }, 'Ejemplos de otros rubros:', e.map(x => h('span', null, x))); }
+function mezclar(k, n) {
+  if (!S.orden[k]) { S.orden[k] = Math.random() < .5 ? [0, 1] : [1, 0]; guardar(); }
+  return S.orden[k];
+}
+
+/* ---------- contenido ---------- */
+const PRUEBAS = [   // id, lo que se lee, sin dato, cómo se escribe en la frase, cómo se nombra si el dato queda pendiente
+  ['desde', 'Estoy desde el año…', false, d => 'Desde ' + d, 'Año de inicio'],
+  ['trabajos', 'Hice más de… trabajos, o tengo más de… clientes', false, d => 'Más de ' + d, 'Cantidad de trabajos o clientes'],
+  ['garantia', 'Doy garantía escrita de…', false, d => 'Garantía escrita de ' + d, 'Garantía escrita'],
+  ['matricula', 'Tengo matrícula, título o habilitación', false, d => d, 'Matrícula, título o habilitación'],
+  ['plazo', 'Cumplo este plazo…', false, d => 'Plazo que cumple: ' + d, 'Plazo que cumple'],
+  ['misma', 'Atiende siempre la misma persona', true, () => 'Atiende siempre la misma persona', 'Atiende siempre la misma persona'],
+  ['nohago', 'Hay algo que no hago', false, d => 'No hace: ' + d, 'Lo que no hace'],
+  ['otra', 'Otra cosa', false, d => d, 'Otra prueba']
+];
+const PROMESAS = ['Contesto en el día', 'Llego a la hora que dije', 'Paso el precio antes de empezar', 'Aviso si me atraso', 'Dejo por escrito lo que hice', 'Si algo sale mal, vuelvo sin cobrar'];
+const PARES = [
+  ['De confianza, como un vecino', 'De respeto, como un especialista'],
+  ['De toda la vida', 'De ahora'], ['Seria', 'Con humor'], ['Sobria', 'Llamativa'], ['Para pocos', 'Para todos']
+];
+const MENSAJES = [
+  ['Hola. Depende de lo que necesites. Contame qué buscás y te paso el precio hoy.', 'Buenas tardes. El valor depende del trabajo. Si me indica qué necesita, le envío el presupuesto hoy.'],
+  ['Te paso el precio ahora.', 'Hola, ¿cómo va? Antes de pasarte un precio te pregunto algo, así no te cobro de más: ¿para cuándo lo necesitás?'],
+  ['Listo, ahí te lo mando.', '¡Qué bueno que escribiste! 😊 ¡Ya mismo te lo mando!']
+];
+const LECTURA_MENSAJES = [['de vos', 'de usted'], ['corto y directo', 'con una pregunta antes de contestar'], ['sobrio', 'con entusiasmo']];
+const NO_PARECER = ['El que mete miedo para vender', 'El más barato', 'Una empresa grande y fría', 'Improvisado', 'Agrandado', 'Infantil', 'Uno más del montón'];
+const LUGARES = ['WhatsApp', 'Instagram u otra red', 'Tarjeta', 'Firma de correo', 'Presupuesto', 'Cartel o vidriera', 'Web', 'Ropa o vehículo', 'Envase o etiqueta'];
+const DATOS = [['telefono', 'Teléfono'], ['correo', 'Correo'], ['web', 'Web'], ['redes', 'Redes'], ['direccion', 'Dirección'], ['horario', 'Horario']];
+const PROPUESTAS = [
+  { n: 'A', q: 'La esperable', fondo: '#ffffff', tinta: '#1d3557', letra: '600 22px system-ui, "Segoe UI", Roboto, Arial, sans-serif', may: false },
+  { n: 'B', q: 'La intermedia', fondo: '#2f4f3e', tinta: '#f3efe6', letra: '400 25px Georgia, "Times New Roman", serif', may: false },
+  { n: 'C', q: 'La más jugada', fondo: '#ffd23f', tinta: '#111111', letra: '900 22px "Arial Black", Impact, "Arial Narrow", sans-serif', may: true }
+];
+const COLORES = ['Rojo', 'Azul', 'Verde', 'Amarillo', 'Naranja', 'Violeta', 'Rosa', 'Negro', 'Marrón', 'Dorado'];
+
+const nombreMarca = () => (val('p3', '') || '').trim() || 'Tu nombre';
+const iniciales = () => nombreMarca().split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+const generica = t => { t = (t || '').trim().toLowerCase(); return t.length < 40 || /calidad|servicio integral|soluciones|excelencia|atenci[oó]n personalizada/.test(t); };
+
+const P = [];   // pantallas: { paso, titulo, ayuda, cuerpo(), falta() }
+
+P.push({ paso: 0, titulo: 'Vamos a armar el manual de tu marca', cuerpo: () => [
+  h('p', null, 'Son 15 pasos y llevan unos diez minutos. Casi todo es elegir. No hace falta saber de diseño.'),
+  h('p', null, 'Se guarda solo: podés cortar y seguir después desde este mismo celular. No pongas nombres ni datos de tus clientes.'),
+  h('p', { class: 'aviso' }, 'Esto es una prueba de las preguntas. Al terminar, tus respuestas le llegan a quien te mandó este enlace.'),
+  texto('nombre', '¿Cómo te llamás? Es para saber de quién es cada prueba.')
+], falta: () => !(val('nombre', '').trim()) });
+
+P.push({ paso: 1, titulo: '¿La marca sos vos o es un negocio?', cuerpo: () => [
+  unica('p1', ['Soy yo: trabajo con mi nombre.', 'Es un negocio, con su propio nombre.', 'Las dos cosas: el negocio lleva mi nombre.'])
+], falta: () => !val('p1') });
+
+P.push({ paso: 2, titulo: '¿Quién decide?', cuerpo: () => {
+  const quien = h('div', null, texto('p2_quien', '¿Quién?'));
+  const ver = () => { quien.hidden = val('p2') !== 'Somos varios y decide una persona.'; };
+  ver();
+  return [unica('p2', ['Decido yo.', 'Somos varios y decide una persona.'], null, ver), quien];
+}, falta: () => !val('p2') });
+
+P.push({ paso: 3, titulo: '¿Cómo se escribe el nombre?', ayuda: 'Tal como querés verlo, con sus mayúsculas y tildes.', cuerpo: () => [
+  texto('p3'), texto('p3_origen', '¿De dónde sale? Si tiene historia, contala en un renglón. Si no, dejalo vacío.', { corto: true })
+], falta: () => !(val('p3', '').trim()) });
+
+P.push({ paso: 4, titulo: '¿Qué hacés, y qué problema le resolvés a tu cliente?', ayuda: 'Con esto armamos la primera frase de tu manual. Contalo como se lo contarías a un vecino.', cuerpo: () => {
+  const mas = h('div', null, texto('p4_caso', '¿Me contás un caso? ¿Qué le pasaba a la última persona que te llamó?', { grande: true }));
+  mas.hidden = !S.r.p4_repregunta;
+  return [texto('p4', null, { grande: true }),
+    ejemplos('«Arreglo heladeras de comercios y voy el mismo día: si se corta el frío, pierden la mercadería.»', '«Llevo los impuestos de profesionales que no quieren pensar en eso.»'), mas];
+}, alSeguir: () => {
+  if (val('p4', '').trim() && generica(val('p4')) && !S.r.p4_repregunta) { pon('p4_repregunta', true); return false; }
+  return true;
+} });
+
+P.push({ paso: 5, titulo: '¿A quién le vendés?', ayuda: 'Tocá hasta dos.', cuerpo: () => {
+  const mas = h('div', null, texto('p5_mas', '¿Y quién te compra más seguido?'));
+  mas.hidden = !S.r.p5_repregunta;
+  return [varias('p5', ['Familias y particulares', 'Comercios', 'Empresas', 'Profesionales', 'Consorcios o instituciones', 'El Estado', 'Otro'], 2, 'chips'),
+    texto('p5_zona', '¿En qué zona?'),
+    texto('p5_cliente', 'Pensá en el cliente que te gustaría repetir, sin nombrarlo. ¿Cómo es?', { corto: true }), mas];
+}, alSeguir: () => {
+  if (/\btod[oa]s\b|todo el mundo|cualquiera/i.test(val('p5_cliente', '')) && !S.r.p5_repregunta) { pon('p5_repregunta', true); return false; }
+  return true;
+} });
+
+P.push({ paso: 6, titulo: 'Si mañana cerraras, ¿a dónde iría tu cliente?', ayuda: 'Tocá hasta dos.', cuerpo: () => [
+  varias('p6', ['A otro como yo, de la zona.', 'A una empresa grande o una cadena.', 'Lo compraría por internet.', 'Lo haría él mismo, o un conocido.', 'Se quedaría sin resolverlo.'], 2)
+] });
+
+P.push({ paso: 7, titulo: '¿Qué podés demostrar?', ayuda: 'Tildá lo que tengas y completá el dato. Solo lo que puedas probar si te lo piden.', cuerpo: () => {
+  const d = val('p7', {});
+  return PRUEBAS.map(([id, rot, sinDato]) => {
+    d[id] = d[id] || { si: false, dato: '', despues: false };
+    const sub = h('div', { class: 'sub' });
+    const dato = h('input', { type: 'text', 'aria-label': rot, autocomplete: 'off', oninput: e => { d[id].dato = e.target.value; pon('p7', d); } });
+    dato.value = d[id].dato;
+    const desp = h('input', { type: 'checkbox', onchange: e => { d[id].despues = e.target.checked; dato.disabled = e.target.checked; pon('p7', d); } });
+    desp.checked = d[id].despues; dato.disabled = d[id].despues;
+    if (!sinDato) sub.append(dato, h('label', { class: 'tilde chico' }, desp, 'Lo completo después'));
+    sub.hidden = !d[id].si;
+    const ck = h('input', { type: 'checkbox', onchange: e => { d[id].si = e.target.checked; sub.hidden = !e.target.checked; pon('p7', d); barra(); } });
+    ck.checked = d[id].si;
+    return h('div', null, h('label', { class: 'tilde' }, ck, rot), sub);
+  });
+} , vacio: () => !Object.values(val('p7', {})).some(x => x.si) });
+
+P.push({ paso: 8, titulo: '¿Qué cumplís siempre?', ayuda: 'Al manual entra solo lo que marques «siempre». Lo que no hacés, dejalo sin tocar.', cuerpo: () => {
+  const d = val('p8', {});
+  const filas = PROMESAS.map(q => {
+    const caja = h('div', { class: 'dos' });
+    ['Siempre', 'A veces'].forEach(o => caja.append(h('button', { type: 'button', class: 'op', 'aria-pressed': String(d[q] === o), onclick: () => {
+      d[q] = d[q] === o ? undefined : o; pon('p8', d);
+      [...caja.children].forEach(b => b.setAttribute('aria-pressed', String(b.textContent === d[q]))); barra();
+    } }, o)));
+    return h('div', { class: 'fila' }, h('p', { class: 'que' }, q), caja);
+  });
+  return [...filas, texto('p8_otra', 'Otra que cumplís siempre:')];
+}, vacio: () => !Object.values(val('p8', {})).some(Boolean) && !val('p8_otra') });
+
+PARES.forEach((par, i) => P.push({ paso: 9, parte: (i + 1) + ' de ' + PARES.length, titulo: '¿Cuál se parece más a tu marca?', ayuda: 'Las dos son buenas: hay que elegir una.', cuerpo: () => {
+  const k = 'p9_' + (i + 1), o = mezclar(k);
+  const ninguna = h('button', { type: 'button', class: 'enlace', onclick: () => { pon(k, 'Ninguna me representa'); render(); } }, 'Ninguna me representa');
+  ninguna.hidden = !val(k);
+  const lista = unica(k, [par[o[0]], par[o[1]]], null, () => { ninguna.hidden = false; });
+  return [lista, ninguna, val(k) === 'Ninguna me representa' ? h('p', { class: 'chico', role: 'status' }, 'Anotado: ninguna de las dos.') : null];
+} }));
+
+MENSAJES.forEach((par, i) => P.push({ paso: 10, parte: (i + 1) + ' de ' + (MENSAJES.length + 1), titulo: 'Te escriben: «Hola, ¿cuánto sale?». ¿Cuál mandarías vos?', ayuda: 'Es la misma respuesta, escrita de dos maneras.', cuerpo: () => {
+  const k = 'p10_' + (i + 1), o = mezclar(k);
+  const caja = unica(k, [par[o[0]], par[o[1]]]);
+  [...caja.children].forEach(b => b.classList.add('mensaje'));
+  return [caja];
+} }));
+P.push({ paso: 10, parte: (MENSAJES.length + 1) + ' de ' + (MENSAJES.length + 1), titulo: 'Si querés, pegá un mensaje tuyo de verdad', ayuda: 'Uno que le hayas mandado a un cliente, sin sus datos. Si no tenés uno a mano, seguí.', cuerpo: () => [texto('p10_propio', null, { grande: true })] });
+
+P.push({ paso: 11, titulo: '¿Qué no querés parecer nunca?', ayuda: 'Tocá hasta tres.', cuerpo: () => [
+  varias('p11', NO_PARECER, 3), texto('p11_otra', 'Otra:'),
+  texto('p11_dibujo', '¿Hay algún dibujo o color que usan todos en tu rubro y no querés? Si no, dejalo vacío.', { corto: true }),
+  ejemplos('«El copo de nieve de todos los que arreglan heladeras.»', '«El verde de todas las dietéticas.»')
+] });
+
+P.push({ paso: 12, titulo: '¿Qué tenés hecho?', cuerpo: () => {
+  const d = val('p12', {});
+  return [...[['logo', 'Logo'], ['colores', 'Colores'], ['frase', 'Una frase o lema']].map(([id, rot]) => {
+    const caja = h('div', { class: 'opciones' });
+    ['No tengo', 'Tengo y se queda', 'Tengo y lo quiero cambiar'].forEach(o => caja.append(h('button', { type: 'button', class: 'op', 'aria-pressed': String(d[id] === o), onclick: () => {
+      d[id] = o; pon('p12', d); [...caja.children].forEach(b => b.setAttribute('aria-pressed', String(b.textContent === o))); barra();
+    } }, o)));
+    return h('div', { class: 'fila' }, h('p', { class: 'que' }, h('strong', null, rot)), caja);
+  }), h('p', { class: 'aviso' }, 'Si tu logo se queda, no lo tocamos: el manual explica cómo usarlo. En esta prueba no hace falta subir el archivo.')];
+}, vacio: () => !Object.keys(val('p12', {})).length });
+
+P.push({ paso: 13, titulo: '¿Dónde se va a ver primero?', ayuda: 'Tocá hasta cuatro.', cuerpo: () => [varias('p13', LUGARES, 4, 'chips')] });
+
+P.push({ paso: 14, titulo: '¿Cuál cuenta mejor lo que sos?', ayuda: 'Elegí una. Fijate cuál te representa mejor, no cuál te gusta más.', cuerpo: () => {
+  const eleg = [1, 2, 3, 4, 5].map(i => val('p9_' + i)).filter(x => x && x !== 'Ninguna me representa');
+  const no = val('p11', []);
+  const recordatorio = (eleg.length || no.length) ? h('p', { class: 'aviso' },
+    eleg.length ? 'Dijiste que tu marca es: ' + eleg.join(' · ').toLowerCase() + '. ' : '',
+    no.length ? 'Y que no querés parecer: ' + no.join(' · ').toLowerCase() + '.' : '') : null;
+  const caja = h('div');
+  PROPUESTAS.forEach(p => {
+    const nom = p.may ? nombreMarca().toUpperCase() : nombreMarca();
+    caja.append(h('button', { type: 'button', class: 'prop', 'aria-pressed': String(val('p14') === p.n), 'aria-label': 'Propuesta ' + p.n + ', ' + p.q, onclick: () => {
+      pon('p14', p.n); [...caja.children].forEach((b, j) => b.setAttribute('aria-pressed', String(PROPUESTAS[j].n === p.n))); barra();
+    } },
+      h('span', { class: 'cab' }, h('span', null, 'Propuesta ' + p.n), h('span', null, p.q)),
+      h('span', { class: 'muestra', style: 'background:' + p.fondo + ';color:' + p.tinta },
+        h('span', { class: 'perfil' }, h('i', { style: 'background:' + p.tinta + ';color:' + p.fondo + ';font:' + p.letra }, iniciales())),
+        h('span', { class: 'tarjeta', style: 'font:' + p.letra }, nom, h('small', { style: 'font:400 12px system-ui,sans-serif' }, 'Foto de perfil y tarjeta')))));
+  });
+  return [recordatorio, caja,
+    h('p', { class: 'chico' }, 'Estas tres son de muestra, iguales para todos. En la herramienta terminada salen de tus respuestas.'),
+    h('label', { class: 'campo' }, '¿Hay algún color que no puede estar?'), varias('p14_no', COLORES, 0, 'chips')];
+} });
+
+P.push({ paso: 15, titulo: '¿Qué datos van, y cuáles no van nunca?', ayuda: 'Escribí cada dato tal como tiene que salir impreso.', cuerpo: () => {
+  const d = val('p15', {});
+  return DATOS.map(([id, rot]) => {
+    d[id] = d[id] || { dato: '', que: '' };
+    const campo = h('input', { type: 'text', 'aria-label': rot, autocomplete: 'off', oninput: e => { d[id].dato = e.target.value; pon('p15', d); } });
+    campo.value = d[id].dato;
+    const caja = h('div', { class: 'tres' });
+    ['Va', 'No va nunca', 'Lo completo después'].forEach(o => caja.append(h('button', { type: 'button', class: 'op', 'aria-pressed': String(d[id].que === o), onclick: () => {
+      d[id].que = d[id].que === o ? '' : o; pon('p15', d);
+      [...caja.children].forEach(b => b.setAttribute('aria-pressed', String(b.textContent === d[id].que))); barra();
+    } }, o)));
+    return h('div', { class: 'fila' }, h('p', { class: 'que' }, h('strong', null, rot)), campo, h('div', { style: 'height:8px' }), caja);
+  });
+}, vacio: () => !Object.values(val('p15', {})).some(x => x.que || x.dato) });
+
+/* ---------- cierre: «Esto entendimos» ---------- */
+const lista = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1];
+const minus = s => s ? s.charAt(0).toLowerCase() + s.slice(1).replace(/\.$/, '') : s;
+function frasesArmadas() {
+  const p7 = val('p7', {}), p8 = val('p8', {});
+  const pruebas = PRUEBAS.filter(([id]) => p7[id] && p7[id].si).map(([id, rot, sinDato, fn, corto]) => {
+    const x = p7[id], d = (x.dato || '').trim();
+    if (sinDato) return fn();
+    return (x.despues || !d) ? corto + ' (dato pendiente)' : fn(d);
+  });
+  const punto = t => { t = (t || '').trim(); return t && !/[.!?…]$/.test(t) ? t + '.' : t; };
+  const hace = [punto(val('p4', '')), punto(val('p4_caso', ''))].filter(Boolean).join(' ');
+  const siempre = PROMESAS.filter(q => p8[q] === 'Siempre').concat(val('p8_otra') ? [val('p8_otra')] : []);
+  const rasgos = [1, 2, 3, 4, 5].map(i => val('p9_' + i)).filter(x => x && x !== 'Ninguna me representa');
+  const tono = MENSAJES.map((par, i) => { const e = val('p10_' + (i + 1)); return e ? LECTURA_MENSAJES[i][par.indexOf(e)] : null; }).filter(Boolean);
+  const no = val('p11', []).concat(val('p11_otra') ? [val('p11_otra')] : []);
+  const para = val('p5', []), zona = val('p5_zona', '').trim();
+  return [
+    { id: 'f1', t: 'Qué hacés y para quién', de: 'pasos 3, 4 y 5',
+      x: nombreMarca() + ': ' + (hace || '(falta el paso 4)') + (para.length ? ' Para ' + lista(para.map(minus)) + (zona ? ', en ' + zona : '') + '.' : (zona ? ' En ' + zona + '.' : '')) },
+    { id: 'f2', t: 'Por qué creerte', de: 'pasos 7 y 8',
+      x: (pruebas.length ? pruebas.join(' · ') + '. ' : 'Todavía no hay ninguna prueba cargada. ') + (siempre.length ? 'Siempre: ' + lista(siempre.map(minus)) + '.' : '') },
+    { id: 'f3', t: 'Cómo sos', de: 'paso 9', x: rasgos.length ? rasgos.join(' · ') + '.' : '(faltan los pares del paso 9)' },
+    { id: 'f4', t: 'Cómo hablás', de: 'paso 10', x: tono.length ? 'Escribís: ' + tono.join(' · ') + '.' : '(faltan los mensajes del paso 10)' },
+    { id: 'f5', t: 'Qué no sos', de: 'paso 11', x: no.length ? 'Nunca: ' + lista(no.map(minus)) + '.' : '(falta el paso 11)' }
+  ];
+}
+P.push({ paso: 16, rotulo: 'Cierre', titulo: 'Esto entendimos', ayuda: 'Cinco frases que salen de lo que contestaste. Corregí con tus palabras la que no esté bien, o tachala si no es así.', cuerpo: () => {
+  const c = val('cierre', {});
+  return frasesArmadas().map(f => {
+    c[f.id] = c[f.id] || {};
+    c[f.id].armada = f.x;
+    const caja = h('div', { class: 'frase' + (c[f.id].tachada ? ' tachada' : '') });
+    const alto = () => { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; };
+    const ta = h('textarea', { class: 'corto', 'aria-label': f.t, oninput: e => { c[f.id].corregida = e.target.value; pon('cierre', c); alto(); } });
+    requestAnimationFrame(alto);
+    ta.value = c[f.id].corregida != null ? c[f.id].corregida : f.x;
+    const bt = h('button', { type: 'button', class: 'enlace', onclick: () => { c[f.id].tachada = !c[f.id].tachada; pon('cierre', c); caja.classList.toggle('tachada'); bt.textContent = c[f.id].tachada ? 'Volver a ponerla' : 'No es así: tachala'; } }, c[f.id].tachada ? 'Volver a ponerla' : 'No es así: tachala');
+    caja.append(h('h2', null, f.t), ta, h('p', { class: 'de' }, 'Sale de: ' + f.de), bt);
+    pon('cierre', c);
+    return caja;
+  });
+} });
+
+P.push({ paso: 17, rotulo: 'Sobre la prueba', titulo: 'Para terminar, sobre la prueba', ayuda: 'Esto es para mejorar las preguntas. Decí lo que pensás.', cuerpo: () => [
+  h('label', { class: 'campo' }, 'Las cinco frases del final, ¿cómo te sonaron?'),
+  unica('q_frases', ['Suenan a mí', 'Le quedan a cualquiera'], 'dos'),
+  h('label', { class: 'campo' }, '¿Qué pasos tuviste que leer dos veces o no entendiste? Tocá los números.'),
+  varias('q_pasos', Array.from({ length: 15 }, (_, i) => String(i + 1)), 0, 'chips'),
+  texto('q_nose', '¿En cuál hubieras querido contestar «no sé»?'),
+  texto('q_comentario', '¿Algo más que quieras decir?', { grande: true })
+] });
+
+/* ---------- tiempos ---------- */
+let desde = null, enPantalla = null;
+function cortarTiempo() {
+  if (desde != null && enPantalla != null) { S.t[enPantalla] = (S.t[enPantalla] || 0) + (Date.now() - desde); guardar(); }
+  desde = null;
+}
+function arrancarTiempo(paso) { cortarTiempo(); enPantalla = paso; desde = document.hidden ? null : Date.now(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) cortarTiempo(); else if (enPantalla != null) desde = Date.now(); });
+const mmss = ms => { const s = Math.round((ms || 0) / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+/* ---------- pantalla ---------- */
+const app = document.getElementById('app'), pie = document.getElementById('barra');
+function render() {
+  if (S.fin) return final();
+  const p = P[S.pos];
+  arrancarTiempo(p.paso);
+  let rot;
+  if (p.paso === 0) rot = 'Prueba del manual de marca';
+  else if (p.rotulo) rot = p.rotulo;
+  else rot = ['Paso ', h('b', null, String(p.paso)), ' de 15', p.parte ? ' · ' + p.parte : ''];
+  app.replaceChildren(...[h('p', { class: 'rotulo' }, rot), h('h1', { tabindex: '-1' }, p.titulo), p.ayuda ? h('p', { class: 'ayuda' }, p.ayuda) : null, p.cuerpo()].flat().filter(Boolean));
+  barra();
+  window.scrollTo(0, 0);
+  app.querySelector('h1').focus({ preventScroll: true });
+}
+function vacia(p) {
+  if (p.vacio) return p.vacio();
+  const claves = Object.keys(S.r).filter(k => (k === 'p' + p.paso || k.startsWith('p' + p.paso + '_')) && !/_repregunta$/.test(k));
+  if (p.parte && p.paso === 9) return !val('p9_' + p.parte.split(' ')[0]);
+  if (p.parte && p.paso === 10) { const n = +p.parte.split(' ')[0]; return n <= MENSAJES.length ? !val('p10_' + n) : !val('p10_propio'); }
+  return !claves.some(k => { const v = S.r[k]; return Array.isArray(v) ? v.length : (typeof v === 'string' ? v.trim() : v); });
+}
+function barra() {
+  if (S.fin) { pie.replaceChildren(); return; }
+  const p = P[S.pos], ultima = S.pos === P.length - 1;
+  const sig = h('button', { type: 'button', class: 'boton principal', onclick: seguir }, ultima ? 'Terminar y enviar' : (p.paso === 0 ? 'Empezar' : (p.paso >= 1 && p.paso <= 15 && !p.falta && vacia(p) ? 'Saltear' : 'Seguir')));
+  if (p.falta && p.falta()) sig.disabled = true;
+  pie.replaceChildren(...[S.pos > 0 ? h('button', { type: 'button', class: 'boton', onclick: volver }, 'Volver') : null, sig].filter(Boolean));
+}
+function contarVisita(p) { S.v[p.paso] = (S.v[p.paso] || 0) + 1; }
+function seguir() {
+  const p = P[S.pos];
+  if (p.falta && p.falta()) return;
+  if (p.alSeguir && !p.alSeguir()) { render(); const ult = [...app.querySelectorAll('textarea, input[type=text]')].filter(x => !x.closest('[hidden]')).pop(); if (ult) { ult.scrollIntoView({ block: 'center' }); ult.focus(); } return; }
+  if (!S.inicio) S.inicio = Date.now();
+  if (p.paso >= 1 && p.paso <= 15 && !p.falta && vacia(p)) { S.salteados = S.salteados || []; if (!S.salteados.includes(p.paso + (p.parte ? ' (' + p.parte + ')' : ''))) S.salteados.push(p.paso + (p.parte ? ' (' + p.parte + ')' : '')); }
+  contarVisita(p);
+  if (S.pos === P.length - 1) { cortarTiempo(); S.fin = Date.now(); guardar(); return final(); }
+  S.pos++; guardar(); render();
+}
+function volver() { const p = P[S.pos]; S.vueltas = S.vueltas || {}; S.vueltas[p.paso] = (S.vueltas[p.paso] || 0) + 1; if (S.pos > 0) S.pos--; guardar(); render(); }
+
+/* ---------- resultado ---------- */
+function fecha(ms) { const d = new Date(ms), z = n => String(n).padStart(2, '0'); return z(d.getDate()) + '/' + z(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()); }
+function informe() {
+  const L = [], r = S.r, o = (k, d) => (k in r && r[k] !== '' && r[k] != null ? r[k] : (d || '—'));
+  const tv = n => '   [' + mmss(S.t[n]) + ((S.vueltas || {})[n] ? ' · volvió ' + S.vueltas[n] : '') + ']';
+  const total = Object.keys(S.t).filter(k => +k >= 1 && +k <= 15).reduce((a, k) => a + S.t[k], 0);
+  L.push('PRUEBA DEL CUESTIONARIO LIGHT · versión ' + VERSION, 'Nombre: ' + o('nombre'), 'Terminó: ' + fecha(S.fin || Date.now()),
+    'Pantalla: ' + window.innerWidth + ' px de ancho' + (matchMedia('(pointer: coarse)').matches ? ' · táctil' : ''),
+    'Tiempo en los 15 pasos: ' + mmss(total) + ' · cierre ' + mmss(S.t[16]) + ' · preguntas de la prueba ' + mmss(S.t[17]),
+    'Salteó: ' + ((S.salteados || []).join(', ') || 'ninguno'), '');
+  L.push('1. Persona o negocio: ' + o('p1') + tv(1));
+  L.push('2. Quién decide: ' + o('p2') + (r.p2_quien ? ' ' + r.p2_quien : '') + tv(2));
+  L.push('3. Nombre: ' + o('p3') + tv(3), '   Origen: ' + o('p3_origen'));
+  L.push('4. Qué hace: ' + o('p4') + tv(4)); if (r.p4_repregunta) L.push('   Repregunta (caso): ' + o('p4_caso'));
+  L.push('5. A quién: ' + (o('p5', []).join(', ') || '—') + tv(5), '   Zona: ' + o('p5_zona'), '   Cliente a repetir: ' + o('p5_cliente')); if (r.p5_repregunta) L.push('   Repregunta (quién compra más): ' + o('p5_mas'));
+  L.push('6. A dónde iría: ' + (o('p6', []).join(' / ') || '—') + tv(6));
+  L.push('7. Pruebas:' + tv(7)); PRUEBAS.forEach(([id, rot]) => { const x = (r.p7 || {})[id]; if (x && x.si) L.push('   · ' + rot + ' → ' + (x.despues ? 'LO COMPLETA DESPUÉS' : (x.dato || '(sin dato)'))); });
+  L.push('8. Cumple:' + tv(8)); PROMESAS.forEach(q => { const x = (r.p8 || {})[q]; if (x) L.push('   · ' + q + ' → ' + x); }); if (r.p8_otra) L.push('   · Otra: ' + r.p8_otra);
+  L.push('9. Pares:' + tv(9)); PARES.forEach((par, i) => L.push('   · ' + par[0] + ' / ' + par[1] + ' → ' + o('p9_' + (i + 1))));
+  L.push('10. Mensajes:' + tv(10)); MENSAJES.forEach((par, i) => { const e = r['p10_' + (i + 1)]; L.push('   · Par ' + (i + 1) + ' → ' + (e ? (par.indexOf(e) === 0 ? 'primero' : 'segundo') + ' (' + LECTURA_MENSAJES[i][par.indexOf(e)] + ')' : '—')); }); L.push('   Mensaje propio: ' + o('p10_propio'));
+  L.push('11. No parecer: ' + (o('p11', []).join(' / ') || '—') + tv(11), '   Otra: ' + o('p11_otra'), '   Dibujo o color del rubro: ' + o('p11_dibujo'));
+  const p12 = r.p12 || {}; L.push('12. Tiene hecho: logo ' + (p12.logo || '—') + ' · colores ' + (p12.colores || '—') + ' · frase ' + (p12.frase || '—') + tv(12));
+  L.push('13. Dónde se ve: ' + (o('p13', []).join(', ') || '—') + tv(13));
+  L.push('14. Propuesta: ' + o('p14') + tv(14), '   Colores vetados: ' + (o('p14_no', []).join(', ') || '—'));
+  L.push('15. Datos:' + tv(15)); DATOS.forEach(([id, rot]) => { const x = (r.p15 || {})[id]; if (x && (x.dato || x.que)) L.push('   · ' + rot + ': ' + (x.dato || '(vacío)') + ' → ' + (x.que || 'sin marcar')); });
+  L.push('', 'ESTO ENTENDIMOS');
+  const c = r.cierre || {}; frasesArmadas().forEach(f => { const x = c[f.id] || {}; const cambio = x.corregida != null && x.corregida !== x.armada;
+    L.push('· ' + f.t + (x.tachada ? ' → TACHADA' : (cambio ? ' → CORREGIDA' : ' → sin tocar')), '   Armada: ' + (x.armada || f.x)); if (cambio) L.push('   Corregida: ' + x.corregida); });
+  L.push('', 'SOBRE LA PRUEBA', 'Las frases: ' + o('q_frases'), 'Pasos que costaron: ' + (o('q_pasos', []).join(', ') || 'ninguno'), 'Hubiera dicho «no sé» en: ' + o('q_nose'), 'Comentario: ' + o('q_comentario'));
+  return L.join('\n');
+}
+async function enviar(estado) {
+  if (!ENVIO) return false;
+  try {
+    const res = await fetch(ENVIO, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nombre: S.r.nombre || '', version: VERSION, informe: informe(), datos: S }) });
+    if (!res.ok) throw new Error(res.status);
+    S.enviado = true; guardar(); return true;
+  } catch (e) { return false; }
+}
+async function final() {
+  enPantalla = null; pie.replaceChildren();
+  const txt = informe();
+  const estado = h('p', { class: 'aviso', role: 'status' }, ENVIO ? (S.enviado ? 'Tus respuestas ya se enviaron.' : 'Enviando tus respuestas…') : 'Falta un paso: tocá «Copiar mis respuestas» y pegáselas a quien te mandó el enlace.');
+  const copiar = h('button', { type: 'button', class: 'boton principal', style: 'width:100%;margin:0 0 10px', onclick: async () => {
+    try { await navigator.clipboard.writeText(txt); copiar.textContent = 'Copiado'; }
+    catch (e) { const r = document.createRange(); r.selectNodeContents(salida); const s = getSelection(); s.removeAllRanges(); s.addRange(r); copiar.textContent = 'Quedó seleccionado: copialo'; }
+  } }, 'Copiar mis respuestas');
+  const bajar = h('button', { type: 'button', class: 'boton', style: 'width:100%;margin:0 0 10px', onclick: () => {
+    const a = h('a', { href: URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' })), download: new Date().toISOString().slice(0, 10) + ' Prueba light - ' + (S.r.nombre || 'sin nombre').replace(/[^\p{L}\p{N} ]/gu, '') + '.txt' });
+    document.body.append(a); a.click(); a.remove();
+  } }, 'Descargar mis respuestas');
+  const salida = h('pre', { class: 'salida', tabindex: '0' }, txt);
+  const otra = h('button', { type: 'button', class: 'enlace', onclick: () => { if (confirm('Se borran las respuestas de este celular. ¿Empezar de nuevo?')) { localStorage.removeItem(CLAVE); location.reload(); } } }, 'Empezar de nuevo');
+  app.replaceChildren(h('p', { class: 'rotulo' }, 'Listo'), h('h1', { tabindex: '-1' }, 'Gracias, ' + (S.r.nombre || '').trim().split(/\s+/)[0] + '.'), estado, copiar, bajar, h('p', { class: 'ayuda' }, 'Esto es lo que contestaste:'), salida, otra);
+  window.scrollTo(0, 0);
+  if (ENVIO && !S.enviado) {
+    const ok = await enviar();
+    estado.textContent = ok ? 'Tus respuestas ya se enviaron. No hace falta que hagas nada más.' : 'No se pudieron enviar solas. Tocá «Copiar mis respuestas» y pegáselas a quien te mandó el enlace.';
+  }
+}
+window.addEventListener('pagehide', cortarTiempo);
+render();
+</script>
+</body>
+</html>
