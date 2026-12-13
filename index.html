@@ -82,6 +82,8 @@ textarea.corto { min-height: 76px; }
 .prop .perfil i { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 24px; }
 .prop .tarjeta { padding: 18px 14px; display: flex; flex-direction: column; justify-content: center; min-height: 104px; overflow-wrap: anywhere; }
 .prop .tarjeta small { font-size: 12px; opacity: .8; margin-top: 6px; }
+.costo { margin-top: 28px; border-top: 1px dashed var(--linea); }
+.costo .enlace { color: var(--texto-2); }
 pre.salida { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.45 ui-monospace, Consolas, monospace; background: var(--superficie); border-radius: var(--radio); padding: 12px; max-height: 320px; overflow: auto; }
 </style>
 </head>
@@ -94,6 +96,7 @@ pre.salida { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.45 ui-
    A dónde se mandan las respuestas al terminar. Vacío: no se manda nada y se ofrece copiar o descargar. */
 const ENVIO = 'https://script.google.com/macros/s/AKfycbw1fZ69ENgonaaFaiag7jIhh1MY5gilnyN8OfD4t5PThAAVCt3vK2xVkeaHiRZPLTF-KA/exec';
 const VERSION = '0.4';
+const PAGINA = '2';   // sube con cada cambio de la página; la versión es la del cuestionario
 const CLAVE = 'prueba-light-0.4';
 
 /* ---------- estado ---------- */
@@ -153,7 +156,8 @@ function mezclar(k, n) {
 /* ---------- contenido ---------- */
 const PRUEBAS = [   // id, lo que se lee, sin dato, cómo se escribe en la frase, cómo se nombra si el dato queda pendiente
   ['desde', 'Estoy desde el año…', false, d => 'Desde ' + d, 'Año de inicio'],
-  ['trabajos', 'Hice más de… trabajos, o tengo más de… clientes', false, d => 'Más de ' + d, 'Cantidad de trabajos o clientes'],
+  ['trabajos', 'Hice más de… trabajos', false, d => 'Más de ' + d + ' trabajos', 'Cantidad de trabajos'],
+  ['clientes', 'Tengo más de… clientes', false, d => 'Más de ' + d + ' clientes', 'Cantidad de clientes'],
   ['garantia', 'Doy garantía escrita de…', false, d => 'Garantía escrita de ' + d, 'Garantía escrita'],
   ['matricula', 'Tengo matrícula, título o habilitación', false, d => d, 'Matrícula, título o habilitación'],
   ['plazo', 'Cumplo este plazo…', false, d => 'Plazo que cumple: ' + d, 'Plazo que cumple'],
@@ -191,7 +195,7 @@ const P = [];   // pantallas: { paso, titulo, ayuda, cuerpo(), falta() }
 P.push({ paso: 0, titulo: 'Vamos a armar el manual de tu marca', cuerpo: () => [
   h('p', null, 'Son 15 pasos y llevan unos diez minutos. Casi todo es elegir. No hace falta saber de diseño.'),
   h('p', null, 'Se guarda solo: podés cortar y seguir después desde este mismo celular. No pongas nombres ni datos de tus clientes.'),
-  h('p', { class: 'aviso' }, 'Esto es una prueba de las preguntas. Al terminar, tus respuestas le llegan a quien te mandó este enlace.'),
+  h('p', { class: 'aviso' }, 'Esto es una prueba de las preguntas. Si un paso te cuesta, abajo de cada uno hay un renglón para decirlo en el momento. Al terminar, tus respuestas le llegan a quien te mandó este enlace.'),
   texto('nombre', '¿Cómo te llamás? Es para saber de quién es cada prueba.')
 ], falta: () => !(val('nombre', '').trim()) });
 
@@ -199,11 +203,13 @@ P.push({ paso: 1, titulo: '¿La marca sos vos o es un negocio?', cuerpo: () => [
   unica('p1', ['Soy yo: trabajo con mi nombre.', 'Es un negocio, con su propio nombre.', 'Las dos cosas: el negocio lleva mi nombre.'])
 ], falta: () => !val('p1') });
 
-P.push({ paso: 2, titulo: '¿Quién decide?', cuerpo: () => {
-  const quien = h('div', null, texto('p2_quien', '¿Quién?'));
-  const ver = () => { quien.hidden = val('p2') !== 'Somos varios y decide una persona.'; };
+const DECIDE = ['Decido yo solo.', 'Somos varios y decide uno.', 'Decidimos entre todos.'];
+P.push({ paso: 2, titulo: '¿Quién decide sobre la marca?', ayuda: 'Pueden opinar todos. Acá va quién tiene la última palabra.', cuerpo: () => {
+  const quien = h('div', null, texto('p2_quien', '¿Quién decide?'));
+  const desempata = h('div', null, texto('p2_desempata', 'Y si no se ponen de acuerdo, ¿quién desempata?'));
+  const ver = () => { quien.hidden = val('p2') !== DECIDE[1]; desempata.hidden = val('p2') !== DECIDE[2]; };
   ver();
-  return [unica('p2', ['Decido yo.', 'Somos varios y decide una persona.'], null, ver), quien];
+  return [unica('p2', DECIDE, null, ver), quien, desempata];
 }, falta: () => !val('p2') });
 
 P.push({ paso: 3, titulo: '¿Cómo se escribe el nombre?', ayuda: 'Tal como querés verlo, con sus mayúsculas y tildes.', cuerpo: () => [
@@ -331,14 +337,17 @@ P.push({ paso: 15, titulo: '¿Qué datos van, y cuáles no van nunca?', ayuda: '
     const caja = h('div', { class: 'tres' });
     ['Va', 'No va nunca', 'Lo completo después'].forEach(o => caja.append(h('button', { type: 'button', class: 'op', 'aria-pressed': String(d[id].que === o), onclick: () => {
       d[id].que = d[id].que === o ? '' : o; pon('p15', d);
-      [...caja.children].forEach(b => b.setAttribute('aria-pressed', String(b.textContent === d[id].que))); barra();
+      [...caja.children].forEach(b => b.setAttribute('aria-pressed', String(b.textContent === d[id].que))); falta(); barra();
     } }, o)));
-    return h('div', { class: 'fila' }, h('p', { class: 'que' }, h('strong', null, rot)), campo, h('div', { style: 'height:8px' }), caja);
+    const nota = h('p', { class: 'chico', role: 'status', style: 'margin:8px 0 0' });
+    const falta = () => { nota.textContent = d[id].que === 'Va' && !d[id].dato.trim() ? 'Falta escribir el dato arriba. Si no lo tenés a mano, tocá «Lo completo después».' : ''; };
+    campo.addEventListener('input', falta); falta();
+    return h('div', { class: 'fila' }, h('p', { class: 'que' }, h('strong', null, rot)), campo, h('div', { style: 'height:8px' }), caja, nota);
   });
 }, vacio: () => !Object.values(val('p15', {})).some(x => x.que || x.dato) });
 
 /* ---------- cierre: «Esto entendimos» ---------- */
-const lista = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1];
+const lista = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + (/^h?i(?!e)/i.test(a[a.length - 1]) ? ' e ' : ' y ') + a[a.length - 1];
 const minus = s => s ? s.charAt(0).toLowerCase() + s.slice(1).replace(/\.$/, '') : s;
 function frasesArmadas() {
   const p7 = val('p7', {}), p8 = val('p8', {});
@@ -348,7 +357,7 @@ function frasesArmadas() {
     return (x.despues || !d) ? corto + ' (dato pendiente)' : fn(d);
   });
   const punto = t => { t = (t || '').trim(); return t && !/[.!?…]$/.test(t) ? t + '.' : t; };
-  const hace = [punto(val('p4', '')), punto(val('p4_caso', ''))].filter(Boolean).join(' ');
+  const hace = [punto(val('p4', '')), val('p4_caso', '').trim() ? 'Un caso: ' + punto(val('p4_caso')) : ''].filter(Boolean).join(' ');
   const siempre = PROMESAS.filter(q => p8[q] === 'Siempre').concat(val('p8_otra') ? [val('p8_otra')] : []);
   const rasgos = [1, 2, 3, 4, 5].map(i => val('p9_' + i)).filter(x => x && x !== 'Ninguna me representa');
   const tono = MENSAJES.map((par, i) => { const e = val('p10_' + (i + 1)); return e ? LECTURA_MENSAJES[i][par.indexOf(e)] : null; }).filter(Boolean);
@@ -364,9 +373,9 @@ function frasesArmadas() {
     { id: 'f5', t: 'Qué no sos', de: 'paso 11', x: no.length ? 'Nunca: ' + lista(no.map(minus)) + '.' : '(falta el paso 11)' }
   ];
 }
-P.push({ paso: 16, rotulo: 'Cierre', titulo: 'Esto entendimos', ayuda: 'Cinco frases que salen de lo que contestaste. Corregí con tus palabras la que no esté bien, o tachala si no es así.', cuerpo: () => {
+P.push({ paso: 16, rotulo: 'Cierre', titulo: 'Esto entendimos', ayuda: 'Son cinco frases armadas con lo que contestaste. Leelas: si una no está bien, corregila con tus palabras o tachala.', cuerpo: () => {
   const c = val('cierre', {});
-  return frasesArmadas().map(f => {
+  const cajas = frasesArmadas().map((f, n) => {
     c[f.id] = c[f.id] || {};
     c[f.id].armada = f.x;
     const caja = h('div', { class: 'frase' + (c[f.id].tachada ? ' tachada' : '') });
@@ -375,20 +384,30 @@ P.push({ paso: 16, rotulo: 'Cierre', titulo: 'Esto entendimos', ayuda: 'Cinco fr
     requestAnimationFrame(alto);
     ta.value = c[f.id].corregida != null ? c[f.id].corregida : f.x;
     const bt = h('button', { type: 'button', class: 'enlace', onclick: () => { c[f.id].tachada = !c[f.id].tachada; pon('cierre', c); caja.classList.toggle('tachada'); bt.textContent = c[f.id].tachada ? 'Volver a ponerla' : 'No es así: tachala'; } }, c[f.id].tachada ? 'Volver a ponerla' : 'No es así: tachala');
-    caja.append(h('h2', null, f.t), ta, h('p', { class: 'de' }, 'Sale de: ' + f.de), bt);
+    caja.append(h('h2', null, (n + 1) + ' de 5 · ' + f.t), ta, h('p', { class: 'de' }, 'Sale de: ' + f.de), bt);
     pon('cierre', c);
     return caja;
   });
+  return [...cajas, h('div', { class: 'costo' }, h('label', { class: 'campo' }, 'Sobre la prueba: estas cinco frases, ¿cómo te suenan?'), unica('q_frases', ['Suenan a mí', 'Le quedan a cualquiera'], 'dos'))];
 } });
 
-P.push({ paso: 17, rotulo: 'Sobre la prueba', titulo: 'Para terminar, sobre la prueba', ayuda: 'Esto es para mejorar las preguntas. Decí lo que pensás.', cuerpo: () => [
-  h('label', { class: 'campo' }, 'Las cinco frases del final, ¿cómo te sonaron?'),
-  unica('q_frases', ['Suenan a mí', 'Le quedan a cualquiera'], 'dos'),
-  h('label', { class: 'campo' }, '¿Qué pasos tuviste que leer dos veces o no entendiste? Tocá los números.'),
-  varias('q_pasos', Array.from({ length: 15 }, (_, i) => String(i + 1)), 0, 'chips'),
-  texto('q_nose', '¿En cuál hubieras querido contestar «no sé»?'),
-  texto('q_comentario', '¿Algo más que quieras decir?', { grande: true })
+P.push({ paso: 17, rotulo: 'Sobre la prueba', titulo: 'Listo. ¿Algo más?', ayuda: 'Si querés decir algo sobre la prueba, va acá. Si no, tocá «Terminar y enviar».', cuerpo: () => [
+  texto('q_comentario', null, { grande: true })
 ] });
+
+/* ---------- «¿te costó este paso?», en cada paso ---------- */
+const COSTO = ['No entendí la pregunta', 'La tuve que leer dos veces', 'No sabía qué contestar', 'Ninguna opción me servía'];
+const idPantalla = p => p.paso + (p.parte ? '_' + p.parte.split(' ')[0] : '');
+function costo(p) {
+  const id = idPantalla(p);
+  const caja = h('div', null, varias('c_' + id, COSTO, 0, 'chips'), texto('ct_' + id, 'Si querés, contá qué pasó:'));
+  caja.hidden = !(val('c_' + id, []).length || val('ct_' + id, ''));
+  const bt = h('button', { type: 'button', class: 'enlace', 'aria-expanded': String(!caja.hidden), onclick: () => {
+    caja.hidden = !caja.hidden; bt.setAttribute('aria-expanded', String(!caja.hidden));
+    if (!caja.hidden) caja.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  } }, 'Sobre la prueba: ¿te costó este paso? Tocá acá.');
+  return h('div', { class: 'costo' }, bt, caja);
+}
 
 /* ---------- tiempos ---------- */
 let desde = null, enPantalla = null;
@@ -410,7 +429,7 @@ function render() {
   if (p.paso === 0) rot = 'Prueba del manual de marca';
   else if (p.rotulo) rot = p.rotulo;
   else rot = ['Paso ', h('b', null, String(p.paso)), ' de 15', p.parte ? ' · ' + p.parte : ''];
-  app.replaceChildren(...[h('p', { class: 'rotulo' }, rot), h('h1', { tabindex: '-1' }, p.titulo), p.ayuda ? h('p', { class: 'ayuda' }, p.ayuda) : null, p.cuerpo()].flat().filter(Boolean));
+  app.replaceChildren(...[h('p', { class: 'rotulo' }, rot), h('h1', { tabindex: '-1' }, p.titulo), p.ayuda ? h('p', { class: 'ayuda' }, p.ayuda) : null, p.cuerpo(), p.paso >= 1 && p.paso <= 15 ? costo(p) : null].flat().filter(Boolean));
   barra();
   window.scrollTo(0, 0);
   app.querySelector('h1').focus({ preventScroll: true });
@@ -448,12 +467,12 @@ function informe() {
   const L = [], r = S.r, o = (k, d) => (k in r && r[k] !== '' && r[k] != null ? r[k] : (d || '—'));
   const tv = n => '   [' + mmss(S.t[n]) + ((S.vueltas || {})[n] ? ' · volvió ' + S.vueltas[n] : '') + ']';
   const total = Object.keys(S.t).filter(k => +k >= 1 && +k <= 15).reduce((a, k) => a + S.t[k], 0);
-  L.push('PRUEBA DEL CUESTIONARIO LIGHT · versión ' + VERSION, 'Nombre: ' + o('nombre'), 'Terminó: ' + fecha(S.fin || Date.now()),
+  L.push('PRUEBA DEL CUESTIONARIO LIGHT · versión ' + VERSION + ' · página ' + PAGINA, 'Nombre: ' + o('nombre'), 'Terminó: ' + fecha(S.fin || Date.now()),
     'Pantalla: ' + window.innerWidth + ' px de ancho' + (matchMedia('(pointer: coarse)').matches ? ' · táctil' : ''),
     'Tiempo en los 15 pasos: ' + mmss(total) + ' · cierre ' + mmss(S.t[16]) + ' · preguntas de la prueba ' + mmss(S.t[17]),
     'Salteó: ' + ((S.salteados || []).join(', ') || 'ninguno'), '');
   L.push('1. Persona o negocio: ' + o('p1') + tv(1));
-  L.push('2. Quién decide: ' + o('p2') + (r.p2_quien ? ' ' + r.p2_quien : '') + tv(2));
+  L.push('2. Quién decide: ' + o('p2') + (r.p2 === DECIDE[1] ? ' → ' + o('p2_quien') : '') + (r.p2 === DECIDE[2] ? ' Desempata → ' + o('p2_desempata') : '') + tv(2));
   L.push('3. Nombre: ' + o('p3') + tv(3), '   Origen: ' + o('p3_origen'));
   L.push('4. Qué hace: ' + o('p4') + tv(4)); if (r.p4_repregunta) L.push('   Repregunta (caso): ' + o('p4_caso'));
   L.push('5. A quién: ' + (o('p5', []).join(', ') || '—') + tv(5), '   Zona: ' + o('p5_zona'), '   Cliente a repetir: ' + o('p5_cliente')); if (r.p5_repregunta) L.push('   Repregunta (quién compra más): ' + o('p5_mas'));
@@ -470,7 +489,10 @@ function informe() {
   L.push('', 'ESTO ENTENDIMOS');
   const c = r.cierre || {}; frasesArmadas().forEach(f => { const x = c[f.id] || {}; const cambio = x.corregida != null && x.corregida !== x.armada;
     L.push('· ' + f.t + (x.tachada ? ' → TACHADA' : (cambio ? ' → CORREGIDA' : ' → sin tocar')), '   Armada: ' + (x.armada || f.x)); if (cambio) L.push('   Corregida: ' + x.corregida); });
-  L.push('', 'SOBRE LA PRUEBA', 'Las frases: ' + o('q_frases'), 'Pasos que costaron: ' + (o('q_pasos', []).join(', ') || 'ninguno'), 'Hubiera dicho «no sé» en: ' + o('q_nose'), 'Comentario: ' + o('q_comentario'));
+  L.push('', 'SOBRE LA PRUEBA', 'Las cinco frases: ' + o('q_frases'), 'Pasos que le costaron:');
+  const cost = P.filter(p => p.paso >= 1 && p.paso <= 15).map(p => { const id = idPantalla(p), c = r['c_' + id] || [], t = (r['ct_' + id] || '').trim();
+    return (c.length || t) ? '   · Paso ' + p.paso + (p.parte ? ' (' + p.parte + ')' : '') + ': ' + (c.join(' / ') || 'sin marcar') + (t ? ' — «' + t + '»' : '') : null; }).filter(Boolean);
+  L.push(...(cost.length ? cost : ['   ninguno marcado']), 'Comentario: ' + o('q_comentario'));
   return L.join('\n');
 }
 async function enviar(estado) {
