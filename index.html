@@ -93,12 +93,12 @@ pre.salida { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.45 ui-
 <nav class="barra"><p id="falta" class="falta" role="status" hidden></p><div id="barra"></div></nav>
 <script>
 'use strict';
-/* Prueba del cuestionario light · versión 0.4
+/* Prueba del cuestionario light · versión 0.5
    A dónde se mandan las respuestas al terminar. Vacío: no se manda nada y se ofrece copiar o descargar. */
 const ENVIO = 'https://script.google.com/macros/s/AKfycbw1fZ69ENgonaaFaiag7jIhh1MY5gilnyN8OfD4t5PThAAVCt3vK2xVkeaHiRZPLTF-KA/exec';
-const VERSION = '0.4';
-const PAGINA = '5';   // sube con cada cambio de la página; la versión es la del cuestionario
-const CLAVE = 'prueba-light-0.4';
+const VERSION = '0.5';
+const PAGINA = '6';   // sube con cada cambio de la página; la versión es la del cuestionario
+const CLAVE = 'prueba-light-0.5';
 
 /* ---------- estado ---------- */
 let S;
@@ -154,31 +154,39 @@ function mezclar(k, n) {
   return S.orden[k];
 }
 
+function orden(k, lista) {
+  if (!S.orden[k] || S.orden[k].length !== lista.length) {
+    const a = lista.map((_, i) => i);
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    S.orden[k] = a; guardar();
+  }
+  return S.orden[k].map(i => lista[i]);
+}
+
 /* ---------- contenido ---------- */
-const cuantos = (d, uno, muchos) => { d = d.replace(new RegExp('\\s*(' + muchos + '|' + uno + ')\\s*$', 'i'), '').trim(); return 'Más de ' + d + ' ' + (d === '1' ? uno : muchos); };
-const PRUEBAS = [   // id, lo que se lee, sin dato, cómo se escribe en la frase, cómo se nombra si el dato queda pendiente
-  ['desde', 'Estoy desde el año…', false, d => 'Desde ' + d, 'Año de inicio'],
-  ['trabajos', 'Hice más de… trabajos', false, d => cuantos(d, 'trabajo', 'trabajos'), 'Cantidad de trabajos'],
-  ['clientes', 'Tengo más de… clientes', false, d => cuantos(d, 'cliente', 'clientes'), 'Cantidad de clientes'],
-  ['garantia', 'Doy garantía escrita de…', false, d => 'Garantía escrita de ' + d, 'Garantía escrita'],
-  ['matricula', 'Tengo matrícula, título o habilitación', false, d => d, 'Matrícula, título o habilitación'],
-  ['plazo', 'Cumplo este plazo…', false, d => 'Plazo que cumple: ' + d, 'Plazo que cumple'],
-  ['misma', 'Atiende siempre la misma persona', true, () => 'Atiende siempre la misma persona', 'Atiende siempre la misma persona'],
-  ['nohago', 'Hay algo que no hago', false, d => 'No hace: ' + d, 'Lo que no hace'],
-  ['otra', 'Otra cosa', false, d => d, 'Otra prueba']
+const cuantos = (d, uno, muchos) => { d = d.replace(new RegExp('\\s*(' + muchos + '|' + uno + ')\\s*$', 'i'), '').trim(); return 'Más de ' + (/^\d{4,}$/.test(d) ? Number(d).toLocaleString('es-AR') : d) + ' ' + (d === '1' ? uno : muchos); };
+const PRUEBAS = [   // id, lo que se lee, tipo de dato, cómo se escribe en la frase, cómo se nombra si queda pendiente, pista
+  ['desde', 'Estoy desde el año…', 'año', d => 'Desde ' + d, 'Año de inicio', 'Solo el año, con cuatro números.'],
+  ['trabajos', 'Hice más de… trabajos', 'numero', d => cuantos(d, 'trabajo', 'trabajos'), 'Cantidad de trabajos', 'Solo el número.'],
+  ['clientes', 'Me contrataron más de… clientes', 'numero', d => cuantos(d, 'cliente', 'clientes'), 'Cantidad de clientes', 'Solo el número. Cuentan los que te contrataron a vos, no el público ni los usuarios.'],
+  ['garantia', 'Doy garantía escrita de…', 'texto', d => 'Garantía escrita de ' + d, 'Garantía escrita', 'Cuánto dura o qué cubre. Por ejemplo: «6 meses» · «hasta que funcione».'],
+  ['matricula', 'Tengo matrícula, título o habilitación', 'texto', d => d, 'Matrícula, título o habilitación', 'Cuál es y quién la da.'],
+  ['otra', 'Otra cosa que se pueda comprobar', 'texto', d => d, 'Otra prueba', 'Con un número o un papel: un premio, una certificación, un plazo que cumplís siempre.']
 ];
-const PROMESAS = ['Contesto en el día', 'Llego a la hora que dije', 'Paso el precio antes de empezar', 'Aviso si me atraso', 'Dejo por escrito lo que hice', 'Si algo sale mal, vuelvo sin cobrar'];
+const PROMESAS = ['Contesto en el día', 'Paso el precio antes de empezar', 'Cumplo la fecha que dije', 'Aviso antes si algo cambia', 'Dejo por escrito lo que hice', 'Si algo sale mal, lo arreglo sin cobrar', 'Atiende siempre la misma persona'];
 const PARES = [
-  ['De confianza, como un vecino', 'De respeto, como un especialista'],
-  ['De toda la vida', 'De ahora'], ['Seria', 'Con humor'], ['Sobria', 'Llamativa'], ['Para pocos', 'Para todos']
+  ['Como un vecino que te da una mano', 'Como un especialista al que vas a consultar'],
+  ['Clásica, como las de siempre', 'Actual, como las de hoy'],
+  ['Seria', 'Con humor'],
+  ['Para pocos: clientes bien elegidos', 'Para muchos: las puertas abiertas']
 ];
 const MENSAJES = [
-  ['Hola. Depende de lo que necesites. Contame qué buscás y te paso el precio hoy.', 'Buenas tardes. El valor depende del trabajo. Si me indica qué necesita, le envío el presupuesto hoy.'],
-  ['Te paso el precio ahora.', 'Hola, ¿cómo va? Antes de pasarte un precio te pregunto algo, así no te cobro de más: ¿para cuándo lo necesitás?'],
-  ['Listo, ahí te lo mando.', '¡Qué bueno que escribiste! 😊 ¡Ya mismo te lo mando!']
+  ['Hola. Depende de lo que necesites. Contame qué buscás y te paso el precio hoy.', 'Hola. Depende de lo que necesite. Cuénteme qué busca y le paso el precio hoy.'],
+  ['Hola. Te paso el precio hoy.', 'Hola. Te paso el precio hoy. Va con el detalle de lo que incluye y de lo que no.'],
+  ['Gracias por escribir. Te lo mando ahora.', '¡Gracias por escribir! 😊 ¡Te lo mando ahora!']
 ];
-const LECTURA_MENSAJES = [['de vos', 'de usted'], ['corto y directo', 'con una pregunta antes de contestar'], ['sobrio', 'con entusiasmo']];
-const NO_PARECER = ['El que mete miedo para vender', 'El más barato', 'Una empresa grande y fría', 'Improvisado', 'Agrandado', 'Infantil', 'Uno más del montón'];
+const LECTURA_MENSAJES = [['de vos', 'de usted'], ['corto', 'con explicación'], ['sin emojis ni signos de exclamación', 'con emojis y signos de exclamación']];
+const NO_PARECER = ['El más barato', 'Caro, para unos pocos', 'Una empresa grande y fría', 'Un negocio chico, de entrecasa', 'Acartonado, demasiado serio', 'Canchero, demasiado suelto', 'Anticuado', 'Una moda que pasa', 'El que apura o mete miedo para vender'];
 const LUGARES = ['WhatsApp', 'Instagram u otra red', 'Tarjeta', 'Firma de correo', 'Presupuesto', 'Cartel o vidriera', 'Web', 'Ropa o vehículo', 'Envase o etiqueta'];
 const DATOS = [['telefono', 'Teléfono'], ['correo', 'Correo'], ['web', 'Web'], ['redes', 'Redes'], ['direccion', 'Dirección'], ['horario', 'Horario']];
 const PROPUESTAS = [
@@ -258,7 +266,7 @@ P.push({ paso: 5, titulo: '¿A quién le vendés?', ayuda: 'Tocá hasta dos.', c
   const mas = h('div', null, texto('p5_mas', '¿Y quién te compra más seguido?'));
   mas.hidden = !S.r.p5_repregunta;
   return [varias('p5', ['Familias y particulares', 'Comercios', 'Empresas', 'Profesionales', 'Consorcios o instituciones', 'El Estado', 'Otro'], 2, 'chips'),
-    texto('p5_zona', '¿En qué zona?'),
+    texto('p5_zona', '¿En qué zona? Si es todo el país, poné «todo el país».'),
     texto('p5_cliente', 'Pensá en el cliente que te gustaría repetir, sin nombrarlo. ¿Cómo es?', { corto: true }), mas];
 }, alSeguir: () => {
   if (/\btod[oa]s\b|todo el mundo|cualquiera/i.test(val('p5_cliente', '')) && !S.r.p5_repregunta) { pon('p5_repregunta', true); return false; }
@@ -266,38 +274,39 @@ P.push({ paso: 5, titulo: '¿A quién le vendés?', ayuda: 'Tocá hasta dos.', c
 } });
 
 P.push({ paso: 6, titulo: 'Si mañana cerraras, ¿a dónde iría tu cliente?', ayuda: 'Tocá hasta dos.', cuerpo: () => [
-  varias('p6', ['A otro como yo, de la zona.', 'A una empresa grande o una cadena.', 'Lo compraría por internet.', 'Lo haría él mismo, o un conocido.', 'Se quedaría sin resolverlo.'], 2)
+  varias('p6', ['A otro como yo, de la zona.', 'A una empresa grande o una cadena.', 'Lo compraría por internet.', 'A uno más barato o informal.', 'Lo haría él mismo, o un conocido.'], 2)
 ] });
 
 P.push({ paso: 7, titulo: '¿Qué podés demostrar?', ayuda: 'Tildá lo que tengas y completá el dato. Solo lo que puedas probar si te lo piden.', cuerpo: () => {
   const d = val('p7', {});
-  return PRUEBAS.map(([id, rot, sinDato]) => {
+  const mas = h('div', null, texto('p7_numero', 'Eso lo puede decir cualquiera. ¿Hay un número o un papel que lo pruebe? Si no hay, dejalo vacío.', { corto: true }));
+  mas.hidden = !S.r.p7_repregunta;
+  return [...PRUEBAS.map(([id, rot, tipo, fn, corto, pista]) => {
     d[id] = d[id] || { si: false, dato: '', despues: false };
     const sub = h('div', { class: 'sub' });
-    const dato = h('input', { type: 'text', 'aria-label': rot, autocomplete: 'off', oninput: e => { d[id].dato = e.target.value; pon('p7', d); } });
+    const dato = h('input', { type: 'text', 'aria-label': rot, autocomplete: 'off', inputmode: tipo === 'texto' ? null : 'numeric', maxlength: tipo === 'año' ? '4' : null, oninput: e => {
+      if (tipo !== 'texto') e.target.value = e.target.value.replace(/\D/g, '');
+      d[id].dato = e.target.value; pon('p7', d);
+    } });
     dato.value = d[id].dato;
     const desp = h('input', { type: 'checkbox', onchange: e => { d[id].despues = e.target.checked; dato.disabled = e.target.checked; pon('p7', d); } });
     desp.checked = d[id].despues; dato.disabled = d[id].despues;
-    if (!sinDato) sub.append(dato, h('label', { class: 'tilde chico' }, desp, 'Lo completo después'));
+    sub.append(dato, h('p', { class: 'chico' }, pista), h('label', { class: 'tilde chico' }, desp, 'Lo completo después'));
     sub.hidden = !d[id].si;
     const ck = h('input', { type: 'checkbox', onchange: e => { d[id].si = e.target.checked; sub.hidden = !e.target.checked; pon('p7', d); barra(); } });
     ck.checked = d[id].si;
     return h('div', null, h('label', { class: 'tilde' }, ck, rot), sub);
-  });
-} , vacio: () => !Object.values(val('p7', {})).some(x => x.si) });
+  }), mas];
+}, alSeguir: () => {
+  // Si lo único tildado es «otra cosa» y no trae ningún número, se repregunta una sola vez.
+  const d = val('p7', {}), si = Object.keys(d).filter(id => d[id].si);
+  if (si.length && si.every(id => id === 'otra') && !d.otra.despues && !/\d/.test(d.otra.dato || '') && !S.r.p7_repregunta) { pon('p7_repregunta', true); return false; }
+  return true;
+}, vacio: () => !Object.values(val('p7', {})).some(x => x.si) });
 
-P.push({ paso: 8, titulo: '¿Qué cumplís siempre?', ayuda: 'Al manual entra solo lo que marques «siempre». Lo que no hacés, dejalo sin tocar.', cuerpo: () => {
-  const d = val('p8', {});
-  const filas = PROMESAS.map(q => {
-    const caja = h('div', { class: 'dos' });
-    ['Siempre', 'A veces'].forEach(o => caja.append(h('button', { type: 'button', class: 'op', 'aria-pressed': String(d[q] === o), onclick: () => {
-      d[q] = d[q] === o ? undefined : o; pon('p8', d);
-      [...caja.children].forEach(b => b.setAttribute('aria-pressed', String(b.textContent === d[q]))); barra();
-    } }, o)));
-    return h('div', { class: 'fila' }, h('p', { class: 'que' }, q), caja);
-  });
-  return [...filas, texto('p8_otra', 'Otra que cumplís siempre:')];
-}, vacio: () => !Object.values(val('p8', {})).some(Boolean) && !val('p8_otra') });
+P.push({ paso: 8, titulo: '¿Qué podés prometer por escrito?', ayuda: 'Tocá hasta tres: las que cumplís siempre, sin excepción. Son las que van a salir en tus cosas.', cuerpo: () => [
+  varias('p8', orden('p8', PROMESAS), 3), texto('p8_otra', 'Otra que cumplís siempre:')
+], vacio: () => !val('p8', []).length && !val('p8_otra') });
 
 PARES.forEach((par, i) => P.push({ paso: 9, parte: (i + 1) + ' de ' + PARES.length, titulo: '¿Cuál se parece más a tu marca?', ayuda: 'Las dos son buenas: hay que elegir una.', cuerpo: () => {
   const k = 'p9_' + (i + 1), o = mezclar(k);
@@ -321,10 +330,8 @@ P.push({ paso: 10, parte: (MENSAJES.length + 1) + ' de ' + (MENSAJES.length + 1)
   return [h('p', { class: 'aviso' }, h('strong', null, 'Antes de pegarlo, borrale los datos: '), 'el nombre de tu cliente, los montos y cualquier dato de pago (alias, CBU). Lo que pegues acá se envía tal cual.'), campo, ojo];
 } });
 
-P.push({ paso: 11, titulo: '¿Qué no querés parecer nunca?', ayuda: 'Tocá hasta tres.', cuerpo: () => [
-  varias('p11', NO_PARECER, 3), texto('p11_otra', 'Otra:'),
-  texto('p11_dibujo', '¿Hay algún dibujo o color que usan todos en tu rubro y no querés? Si no, dejalo vacío.', { corto: true }),
-  ejemplos('«El copo de nieve de todos los que arreglan heladeras.»', '«El verde de todas las dietéticas.»')
+P.push({ paso: 11, titulo: '¿Qué no querés parecer nunca?', ayuda: 'Tocá hasta tres: las que más te alejarían de lo que sos.', cuerpo: () => [
+  varias('p11', orden('p11', NO_PARECER), 3), texto('p11_otra', 'Otra:')
 ] });
 
 P.push({ paso: 12, titulo: '¿Qué tenés hecho?', ayuda: 'Marcá una opción en cada una de las tres.', cuerpo: () => {
@@ -333,7 +340,7 @@ P.push({ paso: 12, titulo: '¿Qué tenés hecho?', ayuda: 'Marcá una opción en
     texto('p12_cuales_txt', 'Si sabés el nombre exacto o el código, escribilo. Si no, dejalo vacío.'));
   const ver = () => { cuales.hidden = !/^Tengo/.test(d.colores || ''); };
   ver();
-  return [...[['logo', 'Logo'], ['colores', 'Colores'], ['frase', 'Una frase o lema']].map(([id, rot]) => {
+  return [...[['logo', 'Logo'], ['colores', 'Colores'], ['frase', 'Una frase o lema, como la que ponés en la firma o en el cartel']].map(([id, rot]) => {
     const caja = h('div', { class: 'opciones' });
     ['No tengo', 'Tengo y se queda', 'Tengo y lo quiero cambiar'].forEach(o => caja.append(h('button', { type: 'button', class: 'op', 'aria-pressed': String(d[id] === o), onclick: () => {
       d[id] = o; pon('p12', d); [...caja.children].forEach(b => b.setAttribute('aria-pressed', String(b.textContent === o))); ver(); barra();
@@ -350,7 +357,7 @@ P.push({ paso: 12, titulo: '¿Qué tenés hecho?', ayuda: 'Marcá una opción en
 P.push({ paso: 13, titulo: '¿Dónde se va a ver primero?', ayuda: 'Tocá hasta cuatro.', cuerpo: () => [varias('p13', LUGARES, 4, 'chips')] });
 
 P.push({ paso: 14, titulo: '¿Cuál cuenta mejor lo que sos?', ayuda: 'Primero una pregunta sobre el color. Después elegís una de tres propuestas.', cuerpo: () => {
-  const eleg = [1, 2, 3, 4, 5].map(i => val('p9_' + i)).filter(x => x && x !== 'Ninguna me representa');
+  const eleg = PARES.map((_, i) => val('p9_' + (i + 1))).filter(x => x && x !== 'Ninguna me representa');
   const no = val('p11', []);
   const recordatorio = (eleg.length || no.length) ? h('p', { class: 'aviso' },
     eleg.length ? 'Dijiste que tu marca es: ' + eleg.join(' · ').toLowerCase() + '. ' : '',
@@ -426,16 +433,15 @@ P.push({ paso: 15, titulo: '¿Qué datos van, y cuáles no van nunca?', ayuda: '
 const lista = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + (/^h?i(?!e)/i.test(a[a.length - 1]) ? ' e ' : ' y ') + a[a.length - 1];
 const minus = s => s ? s.charAt(0).toLowerCase() + s.slice(1).replace(/\.$/, '') : s;
 function partes() {
-  const p7 = val('p7', {}), p8 = val('p8', {});
-  const pruebas = PRUEBAS.filter(([id]) => p7[id] && p7[id].si).map(([id, rot, sinDato, fn, corto]) => {
+  const p7 = val('p7', {}), p8 = val('p8', []);
+  const pruebas = PRUEBAS.filter(([id]) => p7[id] && p7[id].si).map(([id, rot, tipo, fn, corto]) => {
     const x = p7[id], d = (x.dato || '').trim();
-    if (sinDato) return fn();
     return (x.despues || !d) ? corto + ' (dato pendiente)' : fn(d);
-  });
+  }).concat(val('p7_numero', '').trim() ? [val('p7_numero').trim()] : []);
   const punto = t => { t = (t || '').trim(); return t && !/[.!?…]$/.test(t) ? t + '.' : t; };
   const hace = [punto(val('p4', '')), punto(val('p4_problema', '')), val('p4_caso', '').trim() ? 'Un caso: ' + punto(val('p4_caso')) : ''].filter(Boolean).join(' ');
-  const siempre = PROMESAS.filter(q => p8[q] === 'Siempre').concat(val('p8_otra') ? [val('p8_otra')] : []);
-  const rasgos = [1, 2, 3, 4, 5].map(i => val('p9_' + i)).filter(x => x && x !== 'Ninguna me representa');
+  const siempre = PROMESAS.filter(q => p8.includes(q)).concat(val('p8_otra') ? [val('p8_otra')] : []);
+  const rasgos = PARES.map((_, i) => val('p9_' + (i + 1))).filter(x => x && x !== 'Ninguna me representa');
   const tono = MENSAJES.map((par, i) => { const e = val('p10_' + (i + 1)); return e ? LECTURA_MENSAJES[i][par.indexOf(e)] : null; }).filter(Boolean);
   const no = val('p11', []).concat(val('p11_otra') ? [val('p11_otra')] : []);
   const para = val('p5', []), zona = val('p5_zona', '').trim();
@@ -574,10 +580,11 @@ function informe() {
   L.push('5. A quién: ' + (o('p5', []).join(', ') || '—') + tv(5), '   Zona: ' + o('p5_zona'), '   Cliente a repetir: ' + o('p5_cliente')); if (r.p5_repregunta) L.push('   Repregunta (quién compra más): ' + o('p5_mas'));
   L.push('6. A dónde iría: ' + (o('p6', []).join(' / ') || '—') + tv(6));
   L.push('7. Pruebas:' + tv(7)); PRUEBAS.forEach(([id, rot]) => { const x = (r.p7 || {})[id]; if (x && x.si) L.push('   · ' + rot + ' → ' + (x.despues ? 'LO COMPLETA DESPUÉS' : (x.dato || '(sin dato)'))); });
-  L.push('8. Cumple:' + tv(8)); PROMESAS.forEach(q => { const x = (r.p8 || {})[q]; if (x) L.push('   · ' + q + ' → ' + x); }); if (r.p8_otra) L.push('   · Otra: ' + r.p8_otra);
+  if (r.p7_repregunta) L.push('   Repregunta (número o papel): ' + o('p7_numero'));
+  L.push('8. Promete por escrito: ' + (o('p8', []).join(' / ') || '—') + tv(8)); if (r.p8_otra) L.push('   · Otra: ' + r.p8_otra);
   L.push('9. Pares:' + tv(9)); PARES.forEach((par, i) => L.push('   · ' + par[0] + ' / ' + par[1] + ' → ' + o('p9_' + (i + 1))));
   L.push('10. Mensajes:' + tv(10)); MENSAJES.forEach((par, i) => { const e = r['p10_' + (i + 1)]; L.push('   · Par ' + (i + 1) + ' → ' + (e ? (par.indexOf(e) === 0 ? 'primero' : 'segundo') + ' (' + LECTURA_MENSAJES[i][par.indexOf(e)] + ')' : '—')); }); L.push('   Mensaje propio: ' + o('p10_propio'));
-  L.push('11. No parecer: ' + (o('p11', []).join(' / ') || '—') + tv(11), '   Otra: ' + o('p11_otra'), '   Dibujo o color del rubro: ' + o('p11_dibujo'));
+  L.push('11. No parecer: ' + (o('p11', []).join(' / ') || '—') + tv(11), '   Otra: ' + o('p11_otra'));
   const p12 = r.p12 || {}; L.push('12. Tiene hecho: logo ' + (p12.logo || '—') + ' · colores ' + (p12.colores || '—') + (/^Tengo/.test(p12.colores || '') ? ' (' + ((r.p12_cuales || []).join(', ') || 'no dijo cuáles') + ((r.p12_cuales_txt || '').trim() ? ' · «' + r.p12_cuales_txt.trim() + '»' : '') + ')' : '') + ' · frase ' + (p12.frase || '—') + tv(12));
   L.push('13. Dónde se ve: ' + (o('p13', []).join(', ') || '—') + tv(13));
   const cf = coloresFijos();
