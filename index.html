@@ -69,6 +69,7 @@ textarea.corto { min-height: 76px; }
 .boton { min-height: 48px; padding: 0 20px; font: 600 16px var(--f-ui); border-radius: var(--radio); border: 1px solid var(--texto); background: transparent; color: var(--texto); cursor: pointer; }
 .boton.principal { flex: 1; background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
 .boton[disabled] { opacity: .4; cursor: default; }
+.falta { max-width: 560px; margin: 0 auto; padding: 10px 20px 0; font-size: 15px; font-weight: 600; color: var(--texto); }
 .aviso { border: 1px solid var(--linea); border-radius: var(--radio); padding: 12px 14px; font-size: 15px; color: var(--texto-2); margin: 16px 0; }
 .frase { border: 1px solid var(--linea); border-radius: 8px; padding: 14px; margin: 0 0 14px; }
 .frase.tachada textarea { text-decoration: line-through; color: var(--texto-2); }
@@ -89,14 +90,14 @@ pre.salida { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.45 ui-
 </head>
 <body>
 <main id="app"></main>
-<nav class="barra"><div id="barra"></div></nav>
+<nav class="barra"><p id="falta" class="falta" role="status" hidden></p><div id="barra"></div></nav>
 <script>
 'use strict';
 /* Prueba del cuestionario light · versión 0.4
    A dónde se mandan las respuestas al terminar. Vacío: no se manda nada y se ofrece copiar o descargar. */
 const ENVIO = 'https://script.google.com/macros/s/AKfycbw1fZ69ENgonaaFaiag7jIhh1MY5gilnyN8OfD4t5PThAAVCt3vK2xVkeaHiRZPLTF-KA/exec';
 const VERSION = '0.4';
-const PAGINA = '4';   // sube con cada cambio de la página; la versión es la del cuestionario
+const PAGINA = '5';   // sube con cada cambio de la página; la versión es la del cuestionario
 const CLAVE = 'prueba-light-0.4';
 
 /* ---------- estado ---------- */
@@ -154,10 +155,11 @@ function mezclar(k, n) {
 }
 
 /* ---------- contenido ---------- */
+const cuantos = (d, uno, muchos) => { d = d.replace(new RegExp('\\s*(' + muchos + '|' + uno + ')\\s*$', 'i'), '').trim(); return 'Más de ' + d + ' ' + (d === '1' ? uno : muchos); };
 const PRUEBAS = [   // id, lo que se lee, sin dato, cómo se escribe en la frase, cómo se nombra si el dato queda pendiente
   ['desde', 'Estoy desde el año…', false, d => 'Desde ' + d, 'Año de inicio'],
-  ['trabajos', 'Hice más de… trabajos', false, d => 'Más de ' + d + ' trabajos', 'Cantidad de trabajos'],
-  ['clientes', 'Tengo más de… clientes', false, d => 'Más de ' + d + ' clientes', 'Cantidad de clientes'],
+  ['trabajos', 'Hice más de… trabajos', false, d => cuantos(d, 'trabajo', 'trabajos'), 'Cantidad de trabajos'],
+  ['clientes', 'Tengo más de… clientes', false, d => cuantos(d, 'cliente', 'clientes'), 'Cantidad de clientes'],
   ['garantia', 'Doy garantía escrita de…', false, d => 'Garantía escrita de ' + d, 'Garantía escrita'],
   ['matricula', 'Tengo matrícula, título o habilitación', false, d => d, 'Matrícula, título o habilitación'],
   ['plazo', 'Cumplo este plazo…', false, d => 'Plazo que cumple: ' + d, 'Plazo que cumple'],
@@ -218,7 +220,7 @@ const generica = t => { t = (t || '').trim().toLowerCase(); return t.length < 25
 const P = [];   // pantallas: { paso, titulo, ayuda, cuerpo(), falta() }
 
 P.push({ paso: 0, titulo: 'Vamos a armar el manual de tu marca', cuerpo: () => [
-  h('p', null, 'Son 15 pasos y llevan unos diez minutos. Casi todo es elegir. No hace falta saber de diseño.'),
+  h('p', null, 'Son 15 pasos y llevan entre 12 y 15 minutos. Casi todo es elegir. No hace falta saber de diseño.'),
   h('p', null, 'Se guarda solo: podés cortar y seguir después desde este mismo celular. No pongas nombres ni datos de tus clientes.'),
   h('p', { class: 'aviso' }, 'Esto es una prueba de las preguntas. Si un paso te cuesta, abajo de cada uno hay un renglón para decirlo en el momento. Al terminar, tus respuestas le llegan a quien te mandó este enlace.'),
   texto('nombre', '¿Cómo te llamás? Es para saber de quién es cada prueba.')
@@ -311,7 +313,13 @@ MENSAJES.forEach((par, i) => P.push({ paso: 10, parte: (i + 1) + ' de ' + (MENSA
   [...caja.children].forEach(b => b.classList.add('mensaje'));
   return [caja];
 } }));
-P.push({ paso: 10, parte: (MENSAJES.length + 1) + ' de ' + (MENSAJES.length + 1), titulo: 'Si querés, pegá un mensaje tuyo de verdad', ayuda: 'Uno que le hayas mandado a un cliente, sin sus datos. Si no tenés uno a mano, seguí.', cuerpo: () => [texto('p10_propio', null, { grande: true })] });
+P.push({ paso: 10, parte: (MENSAJES.length + 1) + ' de ' + (MENSAJES.length + 1), titulo: 'Si querés, pegá un mensaje tuyo de verdad', ayuda: 'Uno que le hayas mandado a un cliente. Si no tenés uno a mano, seguí.', cuerpo: () => {
+  const ojo = h('p', { class: 'chico', role: 'status' });
+  const mirar = () => { ojo.textContent = /\$|\busd\b|u\$s|\balias\b|\bcbu\b|\bcvu\b|\d{6,}/i.test(val('p10_propio', '')) ? 'Ojo: parece que tiene montos, un teléfono o datos de pago. Borralos antes de seguir.' : ''; };
+  const campo = texto('p10_propio', null, { grande: true });
+  campo.addEventListener('input', mirar); mirar();
+  return [h('p', { class: 'aviso' }, h('strong', null, 'Antes de pegarlo, borrale los datos: '), 'el nombre de tu cliente, los montos y cualquier dato de pago (alias, CBU). Lo que pegues acá se envía tal cual.'), campo, ojo];
+} });
 
 P.push({ paso: 11, titulo: '¿Qué no querés parecer nunca?', ayuda: 'Tocá hasta tres.', cuerpo: () => [
   varias('p11', NO_PARECER, 3), texto('p11_otra', 'Otra:'),
@@ -319,7 +327,7 @@ P.push({ paso: 11, titulo: '¿Qué no querés parecer nunca?', ayuda: 'Tocá has
   ejemplos('«El copo de nieve de todos los que arreglan heladeras.»', '«El verde de todas las dietéticas.»')
 ] });
 
-P.push({ paso: 12, titulo: '¿Qué tenés hecho?', cuerpo: () => {
+P.push({ paso: 12, titulo: '¿Qué tenés hecho?', ayuda: 'Marcá una opción en cada una de las tres.', cuerpo: () => {
   const d = val('p12', {});
   const cuales = h('div', null, h('label', { class: 'campo' }, '¿Cuáles son? Tocá todos los que tenga.'), varias('p12_cuales', COLORES_PROPIOS, 0, 'chips'),
     texto('p12_cuales_txt', 'Si sabés el nombre exacto o el código, escribilo. Si no, dejalo vacío.'));
@@ -330,9 +338,14 @@ P.push({ paso: 12, titulo: '¿Qué tenés hecho?', cuerpo: () => {
     ['No tengo', 'Tengo y se queda', 'Tengo y lo quiero cambiar'].forEach(o => caja.append(h('button', { type: 'button', class: 'op', 'aria-pressed': String(d[id] === o), onclick: () => {
       d[id] = o; pon('p12', d); [...caja.children].forEach(b => b.setAttribute('aria-pressed', String(b.textContent === o))); ver(); barra();
     } }, o)));
-    return h('div', { class: 'fila' }, h('p', { class: 'que' }, h('strong', null, rot)), caja, id === 'colores' ? cuales : null);
+    return h('div', { class: 'fila', id: 'f-p12-' + id }, h('p', { class: 'que' }, h('strong', null, rot)), caja, id === 'colores' ? cuales : null);
   }), h('p', { class: 'aviso' }, 'Si tu logo se queda, no lo tocamos: el manual explica cómo usarlo. En esta prueba no hace falta subir el archivo.')];
-}, vacio: () => !Object.keys(val('p12', {})).length });
+}, pide: () => {
+  const d = val('p12', {}), f = [['logo', 'el logo'], ['colores', 'los colores'], ['frase', 'la frase']].filter(([id]) => !d[id]);
+  if (f.length) return ['Falta marcar ' + lista(f.map(x => x[1])) + '.', 'f-p12-' + f[0][0]];
+  if (/^Tengo/.test(d.colores) && !val('p12_cuales', []).length && !val('p12_cuales_txt', '').trim()) return ['Falta decir cuáles son tus colores.', 'f-p12-colores'];
+  return null;
+} });
 
 P.push({ paso: 13, titulo: '¿Dónde se va a ver primero?', ayuda: 'Tocá hasta cuatro.', cuerpo: () => [varias('p13', LUGARES, 4, 'chips')] });
 
@@ -343,16 +356,19 @@ P.push({ paso: 14, titulo: '¿Cuál cuenta mejor lo que sos?', ayuda: 'Primero u
     eleg.length ? 'Dijiste que tu marca es: ' + eleg.join(' · ').toLowerCase() + '. ' : '',
     no.length ? 'Y que no querés parecer: ' + no.join(' · ').toLowerCase() + '.' : '') : null;
   const propios = coloresFijos().de === 'propios';
-  const caja = h('div'), nota = h('p', { class: 'chico' }), vetos = h('div', { class: 'chips' });
-  const cual = h('div', null, h('label', { class: 'campo' }, '¿Cuál?'), unica('p14_color', COLORES_PROPIOS.filter(c => c !== 'Blanco'), 'chips', () => pintar()),
+  const caja = h('div', { id: 'f-p14-prop' }), nota = h('p', { class: 'chico' }), vetos = h('div', { class: 'chips' });
+  const anot = h('div', null, h('p', { class: 'chico', role: 'status' }, 'Anotado: ninguna de las tres.'), texto('p14_ninguna_txt', '¿Qué les falta? Si no sabés, dejalo vacío.', { corto: true }));
+  const ning = h('button', { type: 'button', class: 'enlace', onclick: () => { pon('p14', 'Ninguna me representa'); pintar(); barra(); } }, 'Ninguna me representa');
+  const cual = h('div', { id: 'f-p14-cual' }, h('label', { class: 'campo' }, '¿Cuál?'), unica('p14_color', COLORES_PROPIOS.filter(c => c !== 'Blanco'), 'chips', () => pintar()),
     h('label', { class: 'campo' }, '¿Por qué tiene que estar?'), unica('p14_motivo', MOTIVOS_COLOR));
   const pintar = () => {
     cual.hidden = val('p14_si') !== 'Sí';
+    ning.hidden = !val('p14'); anot.hidden = val('p14') !== 'Ninguna me representa';
     const fijos = coloresFijos();
     caja.replaceChildren(...propuestas().map(p => {
       const nom = p.may ? nombreMarca().toUpperCase() : nombreMarca();
       return h('button', { type: 'button', class: 'prop', 'aria-pressed': String(val('p14') === p.n), 'aria-label': 'Propuesta ' + p.n + ', ' + p.q, onclick: () => {
-        pon('p14', p.n); [...caja.children].forEach((b, j) => b.setAttribute('aria-pressed', String(PROPUESTAS[j].n === p.n))); barra();
+        pon('p14', p.n); [...caja.children].forEach((b, j) => b.setAttribute('aria-pressed', String(PROPUESTAS[j].n === p.n))); ning.hidden = false; anot.hidden = true; barra();
       } },
         h('span', { class: 'cab' }, h('span', null, 'Propuesta ' + p.n), h('span', null, p.q)),
         h('span', { class: 'muestra', style: 'background:' + p.fondo + ';color:' + p.tinta },
@@ -372,13 +388,20 @@ P.push({ paso: 14, titulo: '¿Cuál cuenta mejor lo que sos?', ayuda: 'Primero u
   pintar();
   const antes = propios
     ? h('p', { class: 'aviso' }, 'Las tres propuestas usan los colores que dijiste que se quedan: ' + coloresFijos().lista.join(', ').toLowerCase() + '.')
-    : h('div', null, h('label', { class: 'campo' }, '¿Hay un color que tiene que estar sí o sí?'), unica('p14_si', ['No', 'Sí'], 'dos', () => pintar()), cual);
+    : h('div', { id: 'f-p14-si' }, h('label', { class: 'campo' }, '¿Hay un color que tiene que estar sí o sí?'), unica('p14_si', ['No', 'Sí'], 'dos', () => pintar()), cual);
   return [antes, recordatorio,
-    h('label', { class: 'campo' }, 'Ahora elegí una. Fijate cuál te representa mejor, no cuál te gusta más.'), caja, nota,
-    h('label', { class: 'campo' }, '¿Hay algún color que no puede estar?'), vetos];
+    h('label', { class: 'campo' }, 'Ahora elegí una. Fijate cuál te representa mejor, no cuál te gusta más.'), caja, ning, anot, nota,
+    h('label', { class: 'campo' }, '¿Hay algún color que no puede estar? Si no hay, dejalo sin tocar.'), vetos];
+}, pide: () => {
+  if (coloresFijos().de !== 'propios') {
+    if (!val('p14_si')) return ['Falta contestar si hay un color que tiene que estar.', 'f-p14-si'];
+    if (val('p14_si') === 'Sí' && !val('p14_color')) return ['Falta decir cuál es el color que tiene que estar.', 'f-p14-cual'];
+    if (val('p14_si') === 'Sí' && !val('p14_motivo')) return ['Falta decir por qué tiene que estar ese color.', 'f-p14-cual'];
+  }
+  return val('p14') ? null : ['Falta elegir una de las tres propuestas.', 'f-p14-prop'];
 } });
 
-P.push({ paso: 15, titulo: '¿Qué datos van, y cuáles no van nunca?', ayuda: 'Tocá cuáles pueden aparecer en tus cosas y cuáles no querés que aparezcan nunca.', cuerpo: () => {
+P.push({ paso: 15, titulo: '¿Qué datos van, y cuáles no van nunca?', ayuda: 'Marcá los seis: cuáles pueden aparecer en tus cosas y cuáles no querés que aparezcan nunca.', cuerpo: () => {
   const d = val('p15', {});
   return DATOS.map(([id, rot]) => {
     d[id] = d[id] || { dato: '', que: '' };
@@ -392,9 +415,12 @@ P.push({ paso: 15, titulo: '¿Qué datos van, y cuáles no van nunca?', ayuda: '
       d[id].que = d[id].que === o ? '' : o; pon('p15', d); dato.hidden = d[id].que !== 'Va';
       [...caja.children].forEach(b => b.setAttribute('aria-pressed', String(b.textContent === d[id].que))); barra();
     } }, o)));
-    return h('div', { class: 'fila' }, h('p', { class: 'que' }, h('strong', null, rot)), caja, dato);
+    return h('div', { class: 'fila', id: 'f-p15-' + id }, h('p', { class: 'que' }, h('strong', null, rot)), caja, dato);
   });
-}, vacio: () => !Object.values(val('p15', {})).some(x => x.que || x.dato) });
+}, pide: () => {
+  const d = val('p15', {}), f = DATOS.filter(([id]) => !(d[id] && d[id].que));
+  return f.length ? ['Falta marcar ' + lista(f.map(x => x[1].toLowerCase())) + '.', 'f-p15-' + f[0][0]] : null;
+} });
 
 /* ---------- cierre: «Esto entendimos» ---------- */
 const lista = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + (/^h?i(?!e)/i.test(a[a.length - 1]) ? ' e ' : ' y ') + a[a.length - 1];
@@ -432,22 +458,25 @@ P.push({ paso: 16, rotulo: 'Esto entendimos', parte: '1 de 5', titulo: 'Así que
 P.push({ paso: 16, rotulo: 'Esto entendimos', parte: '2 de 5', titulo: 'De todo esto, ¿qué pesa más para que te elijan?', ayuda: 'Es lo que cargaste en los pasos 7 y 8. Tocá una sola.', cuerpo: () => {
   const x = partes(), o = x.pruebas.concat(x.siempre);
   return [o.length ? unica('cierre_pesa', o) : sinNada('No cargaste ninguna prueba ni nada que cumplas siempre. El manual lo va a marcar como pendiente.')];
-} });
+}, pide: () => { const x = partes(); return x.pruebas.concat(x.siempre).length && !val('cierre_pesa') ? ['Falta tocar una.', null] : null; } });
 P.push({ paso: 16, rotulo: 'Esto entendimos', parte: '3 de 5', titulo: 'De estos rasgos, ¿cuál es el más tuyo?', ayuda: 'Son los que elegiste en el paso 9. Tocá uno solo.', cuerpo: () => {
   const o = partes().rasgos;
   return [o.length ? unica('cierre_rasgo', o) : sinNada('No elegiste ninguno en el paso 9.')];
-} });
+}, pide: () => partes().rasgos.length && !val('cierre_rasgo') ? ['Falta tocar uno.', null] : null });
 P.push({ paso: 16, rotulo: 'Esto entendimos', parte: '4 de 5', titulo: 'Así escribís, según lo que elegiste', ayuda: 'Sale del paso 10. Si algo no es así, tocalo. Si está bien, seguí.', cuerpo: () => {
   const o = partes().tono;
   return [o.length ? varias('cierre_tono_no', o.map(x => x.charAt(0).toUpperCase() + x.slice(1)), 0) : sinNada('No elegiste ningún mensaje en el paso 10.')];
 } });
 P.push({ paso: 16, rotulo: 'Esto entendimos', parte: '5 de 5', titulo: 'De lo que no querés parecer, ¿qué sería lo peor?', ayuda: 'Es lo que marcaste en el paso 11. Tocá uno solo.', cuerpo: () => {
   const o = partes().no;
-  return [o.length ? unica('cierre_peor', o) : sinNada('No marcaste nada en el paso 11.'),
-    h('div', { class: 'costo' }, h('label', { class: 'campo' }, 'Sobre la prueba: lo que te mostramos en estas cinco pantallas, ¿cómo te suena?'), unica('q_frases', ['Suena a mí', 'Le queda a cualquiera'], 'dos'))];
-} });
+  return [o.length ? unica('cierre_peor', o) : sinNada('No marcaste nada en el paso 11.')];
+}, pide: () => partes().no.length && !val('cierre_peor') ? ['Falta tocar uno.', null] : null });
 
-P.push({ paso: 17, rotulo: 'Sobre la prueba', titulo: 'Listo. ¿Algo más?', ayuda: 'Si querés decir algo sobre la prueba, va acá. Si no, tocá «Terminar y enviar».', cuerpo: () => [
+P.push({ paso: 17, rotulo: 'Sobre la prueba', parte: '1 de 2', titulo: 'Lo que te mostramos en las cinco pantallas anteriores, ¿cómo te suena?', ayuda: 'Hablamos de tu frase, lo que más pesa, tu rasgo, cómo escribís y lo que no querés parecer.', cuerpo: () => [
+  unica('q_frases', ['Suena a mí', 'Le queda a cualquiera'])
+], pide: () => val('q_frases') ? null : ['Falta elegir una de las dos.', null] });
+
+P.push({ paso: 17, rotulo: 'Sobre la prueba', parte: '2 de 2', titulo: 'Listo. ¿Algo más?', ayuda: 'Si querés decir algo sobre la prueba, va acá. Si no, tocá «Terminar y enviar».', cuerpo: () => [
   texto('q_comentario', null, { grande: true })
 ] });
 
@@ -486,6 +515,7 @@ function render() {
   else if (p.rotulo) rot = p.rotulo + (p.parte ? ' · ' + p.parte : '');
   else rot = ['Paso ', h('b', null, String(p.paso)), ' de 15', p.parte ? ' · ' + p.parte : ''];
   app.replaceChildren(...[h('p', { class: 'rotulo' }, rot), h('h1', { tabindex: '-1' }, p.titulo), p.ayuda ? h('p', { class: 'ayuda' }, p.ayuda) : null, p.cuerpo(), p.paso >= 1 && p.paso <= 15 ? costo(p) : null].flat().filter(Boolean));
+  document.getElementById('falta').hidden = true;
   barra();
   window.scrollTo(0, 0);
   app.querySelector('h1').focus({ preventScroll: true });
@@ -498,9 +528,11 @@ function vacia(p) {
   return !claves.some(k => { const v = S.r[k]; return Array.isArray(v) ? v.length : (typeof v === 'string' ? v.trim() : v); });
 }
 function barra() {
-  if (S.fin) { pie.replaceChildren(); return; }
+  const aviso = document.getElementById('falta');
+  if (S.fin) { aviso.hidden = true; pie.replaceChildren(); return; }
   const p = P[S.pos], ultima = S.pos === P.length - 1;
-  const sig = h('button', { type: 'button', class: 'boton principal', onclick: seguir }, ultima ? 'Terminar y enviar' : (p.paso === 0 ? 'Empezar' : (p.paso >= 1 && p.paso <= 15 && !p.falta && vacia(p) ? 'Saltear' : 'Seguir')));
+  if (!aviso.hidden) { const m = p.pide && p.pide(); if (m) aviso.textContent = m[0]; else aviso.hidden = true; }
+  const sig = h('button', { type: 'button', class: 'boton principal', onclick: seguir }, ultima ? 'Terminar y enviar' : (p.paso === 0 ? 'Empezar' : (p.paso >= 1 && p.paso <= 15 && !p.falta && !p.pide && vacia(p) ? 'Saltear' : 'Seguir')));
   if (p.falta && p.falta()) sig.disabled = true;
   pie.replaceChildren(...[S.pos > 0 ? h('button', { type: 'button', class: 'boton', onclick: volver }, 'Volver') : null, sig].filter(Boolean));
 }
@@ -508,9 +540,14 @@ function contarVisita(p) { S.v[p.paso] = (S.v[p.paso] || 0) + 1; }
 function seguir() {
   const p = P[S.pos];
   if (p.falta && p.falta()) return;
+  if (p.pide) { const m = p.pide(); if (m) {
+    const aviso = document.getElementById('falta'); aviso.textContent = m[0]; aviso.hidden = false;
+    const el = m[1] && document.getElementById(m[1]); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return;
+  } }
   if (p.alSeguir && !p.alSeguir()) { render(); const ult = [...app.querySelectorAll('textarea, input[type=text]')].filter(x => !x.closest('[hidden]')).pop(); if (ult) { ult.scrollIntoView({ block: 'center' }); ult.focus(); } return; }
   if (!S.inicio) S.inicio = Date.now();
-  if (p.paso >= 1 && p.paso <= 15 && !p.falta && vacia(p)) { S.salteados = S.salteados || []; if (!S.salteados.includes(p.paso + (p.parte ? ' (' + p.parte + ')' : ''))) S.salteados.push(p.paso + (p.parte ? ' (' + p.parte + ')' : '')); }
+  if (p.paso >= 1 && p.paso <= 15 && !p.falta && !p.pide && vacia(p)) { S.salteados = S.salteados || []; if (!S.salteados.includes(p.paso + (p.parte ? ' (' + p.parte + ')' : ''))) S.salteados.push(p.paso + (p.parte ? ' (' + p.parte + ')' : '')); }
   contarVisita(p);
   if (S.pos === P.length - 1) { cortarTiempo(); S.fin = Date.now(); guardar(); return final(); }
   S.pos++; guardar(); render();
@@ -523,10 +560,13 @@ function informe() {
   const L = [], r = S.r, o = (k, d) => (k in r && r[k] !== '' && r[k] != null ? r[k] : (d || '—'));
   const tv = n => '   [' + mmss(S.t[n]) + ((S.vueltas || {})[n] ? ' · volvió ' + S.vueltas[n] : '') + ']';
   const total = Object.keys(S.t).filter(k => +k >= 1 && +k <= 15).reduce((a, k) => a + S.t[k], 0);
+  const nomP = p => p.paso + (p.parte ? ' (' + p.parte + ')' : '');
+  const vacias = P.filter(p => p.paso >= 1 && p.paso <= 15 && !p.falta && !p.pide && vacia(p)).map(nomP);
+  const luego = (S.salteados || []).filter(x => !vacias.includes(x));
   L.push('PRUEBA DEL CUESTIONARIO LIGHT · versión ' + VERSION + ' · página ' + PAGINA, 'Nombre: ' + o('nombre'), 'Terminó: ' + fecha(S.fin || Date.now()),
     'Pantalla: ' + window.innerWidth + ' px de ancho' + (matchMedia('(pointer: coarse)').matches ? ' · táctil' : ''),
-    'Tiempo en los 15 pasos: ' + mmss(total) + ' · cierre ' + mmss(S.t[16]) + ' · comentario final ' + mmss(S.t[17]),
-    'Salteó: ' + ((S.salteados || []).join(', ') || 'ninguno'), '');
+    'Tiempo en los 15 pasos: ' + mmss(total) + ' · cierre ' + mmss(S.t[16]) + ' · preguntas de la prueba ' + mmss(S.t[17]),
+    'Salteó: ' + (vacias.join(', ') || 'ninguno') + (luego.length ? ' · pasó de largo y después contestó: ' + luego.join(', ') : ''), '');
   L.push('1. Persona o negocio: ' + o('p1') + tv(1));
   L.push('2. Quién decide: ' + o('p2') + (r.p2 === DECIDE[1] ? ' → ' + o('p2_quien') : '') + (r.p2 === DECIDE[2] ? ' Desempata → ' + o('p2_desempata') : '') + tv(2));
   L.push('3. Nombre: ' + o('p3') + tv(3), '   Origen: ' + o('p3_origen'));
@@ -541,7 +581,7 @@ function informe() {
   const p12 = r.p12 || {}; L.push('12. Tiene hecho: logo ' + (p12.logo || '—') + ' · colores ' + (p12.colores || '—') + (/^Tengo/.test(p12.colores || '') ? ' (' + ((r.p12_cuales || []).join(', ') || 'no dijo cuáles') + ((r.p12_cuales_txt || '').trim() ? ' · «' + r.p12_cuales_txt.trim() + '»' : '') + ')' : '') + ' · frase ' + (p12.frase || '—') + tv(12));
   L.push('13. Dónde se ve: ' + (o('p13', []).join(', ') || '—') + tv(13));
   const cf = coloresFijos();
-  L.push('14. Propuesta: ' + o('p14') + tv(14),
+  L.push('14. Propuesta: ' + o('p14') + (r.p14 === 'Ninguna me representa' && (r.p14_ninguna_txt || '').trim() ? ' — «' + r.p14_ninguna_txt.trim() + '»' : '') + tv(14),
     '   Color que tiene que estar: ' + (cf.de === 'propios' ? 'no se preguntó: usa los suyos (' + cf.lista.join(', ') + ')' : (r.p14_si === 'Sí' ? 'Sí → ' + o('p14_color') + ' · motivo: ' + o('p14_motivo') : o('p14_si'))),
     '   Colores vetados: ' + (o('p14_no', []).join(', ') || '—'));
   L.push('15. Datos:' + tv(15)); DATOS.forEach(([id, rot]) => { const x = (r.p15 || {})[id]; if (x && (x.dato || x.que)) L.push('   · ' + rot + ' → ' + (x.que || 'sin marcar') + (x.que === 'Va' ? ': ' + (x.dato.trim() || '(dato pendiente)') : '')); });
